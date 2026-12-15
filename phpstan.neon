@@ -1,0 +1,12 @@
+# Static analysis of the business layers (Domain, Application, Infrastructure).
+# `phpstan-baseline.neon` records the pre-existing findings (strict list<> types on by-reference arrays);
+# new code must not add to it. Run: vendor/bin/phpstan analyse
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 6
+    paths:
+        - src
+        - app
+    treatPhpDocTypesAsCertain: false
