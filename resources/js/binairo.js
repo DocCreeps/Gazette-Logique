@@ -2,6 +2,9 @@ import * as grid from './binairo/grid.js';
 import { createGame } from './shared/game.js';
 export { binairoSolverComponent } from './binairo/solver.js';
 
+// Laisse le temps de passer de 0 à 1 (second clic) avant de signaler une erreur.
+const MISTAKE_DELAY_MS = 1000;
+
 const DEFAULT_HELPERS = {
     highlightLine: true,
     showLineBalances: true,
@@ -16,8 +19,28 @@ export function binairoGameComponent(initialConfig) {
         ...createGame(initialConfig, 'Binairo', grid, DEFAULT_HELPERS),
         size: initialConfig.size || 6,
         sizeLabel: initialConfig.sizeLabel || '6×6',
+        pendingCell: null,
+        pendingDigit: null,
+        pendingTimer: null,
+
+        clearPendingMistake() {
+            clearTimeout(this.pendingTimer);
+            this.pendingCell = null;
+            this.pendingDigit = null;
+        },
+
+        commitPendingMistake() {
+            const idx = this.pendingCell;
+            const digit = this.pendingDigit;
+            if (idx === null) return;
+            this.clearPendingMistake();
+            if (this.cells[idx] !== digit) return;
+            this.mistakes++;
+            this.syncVersus();
+        },
 
         loadGameData(payload) {
+            this.clearPendingMistake();
             this.beforeGameDataLoad();
             this.size = payload.size || 6;
             this.sizeLabel = payload.sizeLabel || `${this.size}×${this.size}`;
@@ -120,6 +143,10 @@ export function binairoGameComponent(initialConfig) {
 
             this.hint = null;
 
+            // Même case : la saisie précédente n'était qu'une étape. Autre case : on la valide tout de suite.
+            if (this.pendingCell === idx) this.clearPendingMistake();
+            else this.commitPendingMistake();
+
             if (this.cells[idx] === digit) {
                 this.eraseCell();
                 return;
@@ -133,7 +160,11 @@ export function binairoGameComponent(initialConfig) {
                 ? solutionMismatch
                 : grid.conflicts(this.cells, this.size).has(idx);
 
-            if (isMistake) this.mistakes++;
+            if (isMistake) {
+                this.pendingCell = idx;
+                this.pendingDigit = digit;
+                this.pendingTimer = setTimeout(() => this.commitPendingMistake(), MISTAKE_DELAY_MS);
+            }
 
             this.checkCompletion();
             this.syncVersus();

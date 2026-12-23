@@ -278,7 +278,7 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
         },
 
         conflicts() {
-            const result = this.helpers.showConflicts ? grid.conflicts(this.cells, this.size) : new Set();
+            const result = this.helpers.showConflicts ? grid.conflicts(this.cells.map((value, i) => (i === this.pendingCell ? grid.emptyCell : value)), this.size) : new Set();
             if (this.useSolution()) {
                 this.cells.forEach((value, i) => {
                     if (value !== grid.emptyCell && !this.isGiven(i) && value !== this.solution[i]) result.add(i);
@@ -287,6 +287,8 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
                 // Versus never ships the solution: the server tells which of our cells are wrong.
                 this.versusMistakeIndices().forEach((i) => result.add(i));
             }
+            // Une saisie encore en attente n'est pas signalée (Binairo).
+            result.delete(this.pendingCell);
             return result;
         },
 
