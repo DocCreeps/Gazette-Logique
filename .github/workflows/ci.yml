@@ -14,11 +14,6 @@ concurrency:
   group: gazette-logique-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  SSH_USER: ${{ secrets.SSH_USER }}
-  APP_DIR: ${{ vars.APP_DIR }}
-  APP_URL: ${{ vars.APP_URL }}
-
 jobs:
   ci-and-deploy:
     runs-on: ubuntu-latest
@@ -99,6 +94,9 @@ jobs:
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
           : "${SSH_HOST:?Définis le secret SSH_HOST}"
           : "${SSH_USER:?Définis le secret SSH_USER}"
@@ -131,6 +129,9 @@ jobs:
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
           : "${SSH_HOST:?Définis le secret SSH_HOST}"
           : "${SSH_USER:?Définis le secret SSH_USER}"
