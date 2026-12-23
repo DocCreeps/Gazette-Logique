@@ -10,7 +10,7 @@
             <select x-model="modeFilter" class="w-full border border-stone-400 bg-white px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-stone-900 outline-none focus:border-stone-900 focus:ring-1 focus:ring-stone-900">
                 <option value="all">Tous les modes</option>
                 <option value="sudoku">Sudoku</option>
-                <option value="binairo">Binario</option>
+                <option value="binairo">Binairo</option>
             </select>
         </label>
     </div>

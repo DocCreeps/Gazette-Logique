@@ -12,6 +12,13 @@ use RuntimeException;
  */
 final class GenerationTimedOut extends RuntimeException
 {
+    public static function check(?float $deadline): void
+    {
+        if ($deadline !== null && microtime(true) >= $deadline) {
+            throw new self;
+        }
+    }
+
     public function __construct()
     {
         parent::__construct('Puzzle generation exceeded its time budget.');

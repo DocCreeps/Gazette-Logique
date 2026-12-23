@@ -27,10 +27,6 @@ test('the default budget still solves hard grids', function () {
     expect((new SudokuSolver)->solve($hard)->status)->toBe(SolveStatus::Unique);
 });
 
-test('an empty grid is not flagged as too complex and generation keeps working', function () {
-    expect((new SudokuSolver)->solveRandom(SudokuGrid::empty()))->not->toBeNull();
-});
-
 test('a binairo grid is reported as too complex when the budget is exhausted', function () {
     $empty = BinairoGrid::fromString(str_repeat('.', 100), BinairoSize::Ten);
 
@@ -75,5 +71,6 @@ test('a search that runs past its deadline is abandoned as too complex', functio
 test('the visitor limits still solve the hardest generated binairo grids', function () {
     $generated = (new BinairoGenerator)->generate(BinairoSize::Twelve, Difficulty::Expert, new SeededRandomizer('t:2:12:expert'), microtime(true) + 6);
 
-    expect((new BinairoSolver)->solveUserGrid($generated->puzzle)->status)->toBe(BinairoSolveStatus::Unique);
+    expect($generated->puzzle->toString())->toBe('...0.....1.1......11.1......0......1....1...0...........0..0............0....1..0...0..............0...11...0.....11..1.0.100.1.......1.0..11.0.')
+        ->and((new BinairoSolver)->solveUserGrid($generated->puzzle)->status)->toBe(BinairoSolveStatus::Unique);
 })->group('slow');

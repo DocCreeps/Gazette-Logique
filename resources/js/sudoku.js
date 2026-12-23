@@ -185,6 +185,19 @@ export function sudokuGameComponent(initialConfig) {
             return count;
         },
 
+        // Alpine's CSP build evaluates no Math / String / template literals in templates: the views call these instead.
+        remainingLabel(digit) {
+            return `${Math.max(0, this.remainingCount(digit))} rest.`;
+        },
+
+        numberLabel() {
+            return `#${String(this.number).padStart(6, '0')}`;
+        },
+
+        gridRow(index) {
+            return Math.floor((index - 1) / this.size);
+        },
+
         remainingCount(digit) {
             let count = 9;
             for (let i = 0; i < 81; i++) {

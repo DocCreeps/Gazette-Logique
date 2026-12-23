@@ -46,7 +46,7 @@
                         @click="selectCell(index - 1)"
                         :class="{
                             'border-r border-r-stone-300': ((index - 1) % size !== size - 1),
-                            'border-b border-b-stone-300': (Math.floor((index - 1) / size) !== size - 1),
+                            'border-b border-b-stone-300': (gridRow(index) !== size - 1),
                             'bg-amber-100/90 ring-2 ring-inset ring-stone-900': selectedIndex === (index - 1),
                             'bg-red-100/85': conflicts().has(index - 1) && selectedIndex !== (index - 1),
                             'bg-amber-200/80 ring-2 ring-inset ring-amber-700': isHintTarget(index - 1),

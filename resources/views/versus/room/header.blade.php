@@ -6,7 +6,7 @@
             <span class="border border-amber-800 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-950">{{ $room['visibility'] === 'public' ? 'Publique' : 'Privée' }}</span>
             <span data-versus-room-status class="border border-amber-800 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-950" x-text="versusStatus === 'waiting' ? 'En attente' : (versusStatus === 'playing' ? 'En cours' : 'Terminée')">En attente</span>
         </div>
-        <p class="mt-1 text-xs text-stone-600">{{ $isBinairo ? 'Binario '.$room['size_label'] : 'Sudoku 9×9' }} · {{ \Domain\Shared\ValueObjects\Difficulty::from($room['difficulty'])->label() }} · {{ $room['allow_hints'] ? '2 indices par joueur · premier après '.($room['hint_delay_seconds'] ?? 60).' s' : 'indices désactivés' }} · Partie de {{ $player['nickname'] }}</p>
+        <p class="mt-1 text-xs text-stone-600">{{ $isBinairo ? 'Binairo '.$room['size_label'] : 'Sudoku 9×9' }} · {{ \Domain\Shared\ValueObjects\Difficulty::from($room['difficulty'])->label() }} · {{ $room['allow_hints'] ? '2 indices par joueur · premier après '.($room['hint_delay_seconds'] ?? 60).' s' : 'indices désactivés' }} · Partie de {{ $player['nickname'] }}</p>
     </div>
     <div x-show="versusStatus === 'waiting'" x-cloak class="space-y-2">
         <label for="versus-invite-link" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-500">Lien pour inviter des joueurs</label>

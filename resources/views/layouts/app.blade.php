@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'La Gazette Logique — Jeux de logique' }}</title>
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -35,8 +36,8 @@
                         wire:navigate
                         @class([
                             'border-b-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900',
-                            'border-stone-950 text-stone-950' => request()->routeIs('sudoku.game', 'sudoku.daily'),
-                            'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-950' => ! request()->routeIs('sudoku.game', 'sudoku.daily'),
+                            'border-stone-950 text-stone-950' => request()->routeIs('sudoku.*'),
+                            'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-950' => ! request()->routeIs('sudoku.*'),
                         ])
                     >
                         Sudoku
@@ -47,8 +48,8 @@
                         wire:navigate
                         @class([
                             'border-b-2 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900',
-                            'border-stone-950 text-stone-950' => request()->routeIs('binairo.game', 'binairo.daily'),
-                            'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-950' => ! request()->routeIs('binairo.game', 'binairo.daily'),
+                            'border-stone-950 text-stone-950' => request()->routeIs('binairo.*'),
+                            'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-950' => ! request()->routeIs('binairo.*'),
                         ])
                     >
                         Binairo
@@ -104,7 +105,19 @@
         <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1 px-4 py-4 text-[10px] font-medium uppercase tracking-[0.15em] text-stone-500 sm:flex-row sm:px-6">
             <span>La Gazette Logique</span>
             <span>Sudoku · Binairo · Jeux de logique</span>
+            <nav aria-label="Informations légales" class="flex gap-4">
+                <a href="{{ route('legal.mentions') }}" wire:navigate class="underline-offset-4 hover:text-stone-950 hover:underline">Mentions légales</a>
+                <a href="{{ route('legal.privacy') }}" wire:navigate class="underline-offset-4 hover:text-stone-950 hover:underline">Confidentialité</a>
+            </nav>
         </div>
+        <p class="mx-auto max-w-6xl border-t border-stone-300 px-4 py-3 text-center text-xs text-stone-600 sm:px-6">
+            © 2026 · Ce site a été fait par
+            @if (config('gazette.author_url'))
+                <a href="{{ config('gazette.author_url') }}" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4 hover:text-stone-950">Dorian Vericel</a>
+            @else
+                <span class="font-semibold">Dorian Vericel</span>
+            @endif
+        </p>
     </footer>
 </body>
 </html>

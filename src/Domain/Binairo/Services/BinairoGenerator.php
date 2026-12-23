@@ -19,9 +19,6 @@ use Domain\Shared\ValueObjects\Difficulty;
  */
 final class BinairoGenerator
 {
-    /** @var array<int, list<list<int>>> */
-    private array $validRowsCache = [];
-
     public function __construct(
         private readonly BinairoRules $rules = new BinairoRules,
         private readonly BinairoSolver $solver = new BinairoSolver,
@@ -31,7 +28,7 @@ final class BinairoGenerator
     /**
      * Pass a SeededRandomizer to make the result reproducible.
      *
-     * @param  float|null  $deadline  microtime(true) after which no new attempt starts
+     * @param  float|null  $deadline  absolute deadline in microtime(true) seconds
      *
      * @throws GenerationTimedOut when the deadline passes before the generation completes
      */
@@ -49,12 +46,10 @@ final class BinairoGenerator
         $bestScore = PHP_INT_MIN;
 
         for ($attempt = 0; $attempt < $maxAttempts; $attempt++) {
-            if ($deadline !== null && microtime(true) > $deadline) {
-                throw new GenerationTimedOut;
-            }
-
-            $candidate = $this->attemptGenerate($size, $difficulty, $rng);
-            $report = $this->grader->grade($candidate->puzzle);
+            GenerationTimedOut::check($deadline);
+            $candidate = $this->attemptGenerate($size, $difficulty, $rng, $deadline);
+            $report = $this->grader->grade($candidate->puzzle, $deadline);
+            GenerationTimedOut::check($deadline);
             $score = $this->scoreCandidate($candidate, $report, $difficulty);
 
             if ($bestCandidate === null || $score > $bestScore) {
@@ -70,12 +65,12 @@ final class BinairoGenerator
         return $bestCandidate;
     }
 
-    private function attemptGenerate(BinairoSize $size, Difficulty $difficulty, Randomizer $rng): GeneratedBinairo
+    private function attemptGenerate(BinairoSize $size, Difficulty $difficulty, Randomizer $rng, ?float $deadline): GeneratedBinairo
     {
         [$minClues, $maxClues] = $size->targetCluesRange($difficulty);
         $targetClues = $rng->int($minClues, $maxClues);
 
-        $solution = $this->generateFullBoard($size, $rng);
+        $solution = $this->generateFullBoard($size, $rng, $deadline);
         $puzzle = $solution;
         $total = $size->totalCells();
         $filled = $total;
@@ -99,7 +94,7 @@ final class BinairoGenerator
                 ->withCell($coordA, BinairoGrid::EMPTY)
                 ->withCell($coordB, BinairoGrid::EMPTY);
 
-            if ($this->canCarve($candidate, $difficulty)) {
+            if ($this->canCarve($candidate, $difficulty, $deadline)) {
                 $puzzle = $candidate;
                 $filled -= 2;
             }
@@ -120,7 +115,7 @@ final class BinairoGenerator
                 }
 
                 $candidate = $puzzle->withCell($coord, BinairoGrid::EMPTY);
-                if ($this->canCarve($candidate, $difficulty)) {
+                if ($this->canCarve($candidate, $difficulty, $deadline)) {
                     $puzzle = $candidate;
                     $filled--;
                 }
@@ -136,13 +131,14 @@ final class BinairoGenerator
         );
     }
 
-    private function canCarve(BinairoGrid $candidate, Difficulty $difficulty): bool
+    private function canCarve(BinairoGrid $candidate, Difficulty $difficulty, ?float $deadline): bool
     {
+        GenerationTimedOut::check($deadline);
         if ($difficulty === Difficulty::Easy) {
             return $this->grader->isSolvableBasic($candidate);
         }
 
-        return $this->solver->hasUniqueSolution($candidate);
+        return $this->solver->hasUniqueSolution($candidate, $deadline);
     }
 
     private function isIdealMatch(BinairoDifficultyReport $report, Difficulty $difficulty): bool
@@ -225,26 +221,21 @@ final class BinairoGenerator
         return $indices;
     }
 
-    private function generateFullBoard(BinairoSize $size, Randomizer $rng): BinairoGrid
+    private function generateFullBoard(BinairoSize $size, Randomizer $rng, ?float $deadline): BinairoGrid
     {
         $n = $size->value;
         $half = $size->half();
-        $validRows = $this->validRowsForSize($size);
+        $validRows = $this->rules->validLines($size);
 
         while (true) {
-            $shuffled = $rng->shuffle($validRows);
-
+            $candidates = $rng->shuffle(array_keys($validRows));
             $rows = [];
-            $usedRowKeys = [];
-            $colZeros = array_fill(0, $n, 0);
             $colOnes = array_fill(0, $n, 0);
 
-            if ($this->buildRows(0, $n, $half, $shuffled, $rows, $usedRowKeys, $colZeros, $colOnes)) {
+            if ($this->buildRows($n, $half, $candidates, $rows, $colOnes, $deadline)) {
                 $flat = [];
-                foreach ($rows as $row) {
-                    foreach ($row as $val) {
-                        $flat[] = $val;
-                    }
+                foreach ($rows as $mask) {
+                    array_push($flat, ...$validRows[$mask]);
                 }
                 $grid = BinairoGrid::fromFlatArray($flat, $size);
                 if ($this->rules->isSolved($grid)) {
@@ -255,28 +246,26 @@ final class BinairoGenerator
     }
 
     /**
-     * @param  list<list<int>>  $candidates
-     * @param  list<list<int>>  $rows
-     * @param  array<string, true>  $usedRowKeys
-     * @param  list<int>  $colZeros
+     * @param  list<int>  $candidates  Shuffled masks of valid rows.
+     * @param  list<int>  $rows  Masks of the selected rows.
      * @param  list<int>  $colOnes
      */
     private function buildRows(
-        int $rowIndex,
         int $n,
         int $half,
         array $candidates,
         array &$rows,
-        array &$usedRowKeys,
-        array &$colZeros,
-        array &$colOnes,
+        array $colOnes,
+        ?float $deadline,
     ): bool {
+        GenerationTimedOut::check($deadline);
+        $rowIndex = count($rows);
         if ($rowIndex === $n) {
             $colSignatures = [];
             for ($c = 0; $c < $n; $c++) {
-                $sig = '';
-                for ($r = 0; $r < $n; $r++) {
-                    $sig .= (string) $rows[$r][$c];
+                $sig = 0;
+                foreach ($rows as $mask) {
+                    $sig = ($sig << 1) | (($mask >> $c) & 1);
                 }
                 if (isset($colSignatures[$sig])) {
                     return false;
@@ -287,100 +276,41 @@ final class BinairoGenerator
             return true;
         }
 
-        foreach ($candidates as $candidate) {
-            $key = implode('', $candidate);
-            if (isset($usedRowKeys[$key])) {
+        // Compute vertical triplet and quota constraints once for all candidates at this depth.
+        $mustBeZero = 0;
+        $mustBeOne = 0;
+        if ($rowIndex >= 2) {
+            $last = $rows[$rowIndex - 1];
+            $previous = $rows[$rowIndex - 2];
+            $mustBeZero = $last & $previous;
+            $mustBeOne = ~($last | $previous) & ((1 << $n) - 1);
+        }
+        foreach ($colOnes as $column => $ones) {
+            if ($ones === $half) {
+                $mustBeZero |= 1 << $column;
+            } elseif ($rowIndex - $ones === $half) {
+                $mustBeOne |= 1 << $column;
+            }
+        }
+
+        foreach ($candidates as $mask) {
+            if (($mask & $mustBeZero) !== 0 || ($mask & $mustBeOne) !== $mustBeOne || in_array($mask, $rows, true)) {
                 continue;
             }
 
-            $valid = true;
-            for ($c = 0; $c < $n; $c++) {
-                $val = $candidate[$c];
-                if ($val === 0 && $colZeros[$c] >= $half) {
-                    $valid = false;
-                    break;
-                }
-                if ($val === 1 && $colOnes[$c] >= $half) {
-                    $valid = false;
-                    break;
-                }
-                if ($rowIndex >= 2 && $rows[$rowIndex - 1][$c] === $val && $rows[$rowIndex - 2][$c] === $val) {
-                    $valid = false;
-                    break;
-                }
+            $rows[] = $mask;
+            $nextOnes = [];
+            foreach ($colOnes as $column => $ones) {
+                $nextOnes[] = $ones + (($mask >> $column) & 1);
             }
 
-            if (! $valid) {
-                continue;
-            }
-
-            $rows[$rowIndex] = $candidate;
-            $usedRowKeys[$key] = true;
-            for ($c = 0; $c < $n; $c++) {
-                if ($candidate[$c] === 0) {
-                    $colZeros[$c]++;
-                } else {
-                    $colOnes[$c]++;
-                }
-            }
-
-            if ($this->buildRows($rowIndex + 1, $n, $half, $candidates, $rows, $usedRowKeys, $colZeros, $colOnes)) {
+            if ($this->buildRows($n, $half, $candidates, $rows, $nextOnes, $deadline)) {
                 return true;
             }
 
-            unset($rows[$rowIndex], $usedRowKeys[$key]);
-            for ($c = 0; $c < $n; $c++) {
-                if ($candidate[$c] === 0) {
-                    $colZeros[$c]--;
-                } else {
-                    $colOnes[$c]--;
-                }
-            }
+            array_pop($rows);
         }
 
         return false;
-    }
-
-    /**
-     * @return list<list<int>>
-     */
-    private function validRowsForSize(BinairoSize $size): array
-    {
-        $n = $size->value;
-        if (isset($this->validRowsCache[$n])) {
-            return $this->validRowsCache[$n];
-        }
-
-        $half = $size->half();
-        $rows = [];
-        $current = [];
-
-        $generate = function (int $pos, int $zeros, int $ones) use (&$generate, &$current, &$rows, $n, $half): void {
-            if ($pos === $n) {
-                $rows[] = $current;
-
-                return;
-            }
-
-            foreach ([0, 1] as $digit) {
-                if ($digit === 0 && $zeros >= $half) {
-                    continue;
-                }
-                if ($digit === 1 && $ones >= $half) {
-                    continue;
-                }
-                if ($pos >= 2 && $current[$pos - 1] === $digit && $current[$pos - 2] === $digit) {
-                    continue;
-                }
-
-                $current[$pos] = $digit;
-                $generate($pos + 1, $zeros + ($digit === 0 ? 1 : 0), $ones + ($digit === 1 ? 1 : 0));
-            }
-        };
-
-        $generate(0, 0, 0);
-        $this->validRowsCache[$n] = $rows;
-
-        return $rows;
     }
 }

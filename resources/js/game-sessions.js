@@ -19,12 +19,13 @@ function sessionSize(session) {
 function isValidSession(session) {
     if (!session || typeof session !== 'object' || Array.isArray(session)) return false;
     if (typeof session.id !== 'string' || !session.id || !MODES.has(session.mode) || !STATUSES.has(session.status)) return false;
-    if (typeof session.route !== 'string' || !session.route.startsWith('/')) return false;
+    if (typeof session.route !== 'string' || !/^\/(?![\\/])/.test(session.route) || /[\t\n\r]/.test(session.route)) return false;
 
     const size = sessionSize(session);
     const total = size * size;
-    return Number.isInteger(size) && size >= 4 && size <= 16
-        && ['puzzle', 'solution', 'cells'].every((key) => typeof session[key] === 'string' && session[key].length === total)
+    const digits = session.mode === 'sudoku' ? /^[0-9]+$/ : /^[01.]+$/;
+    return (session.mode === 'sudoku' || [6, 8, 10, 12].includes(size))
+        && ['puzzle', 'solution', 'cells'].every((key) => typeof session[key] === 'string' && session[key].length === total && digits.test(session[key]))
         && Number.isFinite(Number(session.elapsedSeconds))
         && Number.isFinite(Number(session.mistakes))
         && Number.isFinite(Number(session.hintsUsed));
@@ -147,7 +148,8 @@ export function gameSessions() {
         },
 
         progress(session) {
-            const filled = [...session.cells].filter((value) => value !== '.' && value !== '0').length;
+            const empty = session.mode === 'binairo' ? '.' : '0';
+            const filled = [...session.cells].filter((value) => value !== empty).length;
             const total = session.cells.length;
             return total ? Math.round(filled / total * 100) : 0;
         },

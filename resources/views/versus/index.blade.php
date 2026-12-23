@@ -47,7 +47,7 @@
                                 <span>Mode de jeu</span>
                                 <select name="game_mode" x-model="selectedMode" required class="w-full border border-stone-400 bg-white px-3 py-2.5 text-sm outline-none focus:border-stone-900 focus:ring-1 focus:ring-stone-900">
                                     <option value="sudoku" @selected(old('game_mode', 'sudoku') === 'sudoku')>Sudoku</option>
-                                    <option value="binairo" @selected(old('game_mode') === 'binairo')>Binario</option>
+                                    <option value="binairo" @selected(old('game_mode') === 'binairo')>Binairo</option>
                                 </select>
                                 @error('game_mode')<span class="block text-xs text-red-700">{{ $message }}</span>@enderror
                             </label>
@@ -174,7 +174,7 @@
                         <div>
                             <h3 class="font-serif font-bold text-stone-950">Room {{ $publicRoom['code'] }}</h3>
                             <p class="mt-1 text-xs text-stone-600">
-                                {{ ($publicRoom['mode'] ?? 'sudoku') === 'binairo' ? 'Binario '.$publicRoom['size_label'] : 'Sudoku' }}
+                                {{ ($publicRoom['mode'] ?? 'sudoku') === 'binairo' ? 'Binairo '.$publicRoom['size_label'] : 'Sudoku' }}
                                 · {{ \Domain\Shared\ValueObjects\Difficulty::from($publicRoom['difficulty'])->label() }}
                                 · {{ count($publicRoom['players']) }}/{{ $publicRoom['max_players'] }} joueurs
                                 · {{ $publicRoom['allow_hints'] ? 'indices autorisés · premier après '.($publicRoom['hint_delay_seconds'] ?? 60).' s' : 'sans indice' }}

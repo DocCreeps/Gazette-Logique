@@ -2,7 +2,7 @@
     <div class="border-b border-stone-300 pb-3">
         <p class="text-[10px] font-semibold uppercase tracking-[0.17em] text-stone-600">Tous les modes réunis</p>
         <h2 class="mt-1 font-serif text-xl font-bold text-stone-950">Difficulté globale</h2>
-        <p class="mt-1 text-xs text-stone-600">Sudoku et Binario sont agrégés pour comparer vos niveaux.</p>
+        <p class="mt-1 text-xs text-stone-600">Sudoku et Binairo sont agrégés pour comparer vos niveaux.</p>
     </div>
     <div role="region" aria-label="Statistiques globales par difficulté, tableau défilable horizontalement" tabindex="0" class="mt-3 overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900">
         <table class="w-full min-w-[520px] border-collapse text-left text-xs">

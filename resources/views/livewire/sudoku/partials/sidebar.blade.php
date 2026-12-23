@@ -11,8 +11,8 @@
     >
         <div class="flex items-start justify-between gap-2">
             <div>
-                <span class="inline-block border border-amber-800/40 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-950" x-text="hint?.techniqueLabel"></span>
-                <p class="mt-2 font-serif text-sm leading-relaxed text-stone-800" x-text="hint?.explanation"></p>
+                <span class="inline-block border border-amber-800/40 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-950" x-text="hint && hint.techniqueLabel"></span>
+                <p class="mt-2 font-serif text-sm leading-relaxed text-stone-800" x-text="hint && hint.explanation"></p>
             </div>
             <button
                 type="button"
@@ -94,7 +94,7 @@
                     <span
                         x-show="helpers.showRemainingCounts"
                         class="text-[10px] tabular-nums text-stone-500"
-                        x-text="Math.max(0, remainingCount(digit)) + ' rest.'"
+                        x-text="remainingLabel(digit)"
                     ></span>
                 </button>
             </template>

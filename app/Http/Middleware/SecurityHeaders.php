@@ -13,15 +13,17 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The baseline CSP directives are always enforced. The full policy (default-src / script-src / connect-src ...) follows
  * config('gazette.csp_mode'): "enforce" (default), "report-only" or "off". A local Vite HMR server is added to the
- * script and style allowlists only when its hot-file URL points to a loopback address. Livewire 4 / Alpine evaluate
- * expressions at runtime, so script-src still needs 'unsafe-inline' and 'unsafe-eval' until CSP-safe Alpine and script
- * nonces are adopted.
+ * script and style allowlists only when its hot-file URL points to a loopback address. script-src is 'self' only:
+ * Livewire runs in its CSP-safe mode (config/livewire.php, which makes Alpine use its CSP build) and the views contain
+ * no inline script, so neither 'unsafe-eval' nor 'unsafe-inline' is needed. Alpine expressions in templates must stay
+ * within what that build can parse (no `?.`, `Math`, `String`, arrow functions, template literals or statements); the
+ * Pest test AlpineCspCompatibilityTest guards this. style-src keeps 'unsafe-inline' for Livewire's injected styles.
  */
 final class SecurityHeaders
 {
     private const string BASELINE_CSP = "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'";
 
-    private const string FULL_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws: wss:; ".self::BASELINE_CSP;
+    private const string FULL_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws: wss:; ".self::BASELINE_CSP;
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -113,8 +115,7 @@ final class SecurityHeaders
         $port = $parts['port'] ?? null;
         if (! in_array($host, ['localhost', '127.0.0.1'], true)
             || ! is_int($port)
-            || $port < 1
-            || $port > 65535) {
+            || $port < 1) {
             return null;
         }
 

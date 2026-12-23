@@ -68,17 +68,19 @@ final readonly class BinairoGrid
     }
 
     /**
-     * @param  list<int>  $cells
+     * @param  array<array-key, mixed>  $cells
      */
     public static function fromFlatArray(array $cells, BinairoSize $size): self
     {
+        $validated = [];
         foreach ($cells as $value) {
             if (! is_int($value) || $value < self::EMPTY || $value > 1) {
                 throw new InvalidArgumentException('Binairo cell values must be -1, 0, or 1.');
             }
+            $validated[] = $value;
         }
 
-        return new self($size, array_values($cells));
+        return new self($size, $validated);
     }
 
     public function get(BinairoCoordinate $coord): int

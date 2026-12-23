@@ -34,6 +34,7 @@ final class VersusRoomPage
             // player's wrong cells instead (see `mistakes`). The game component only needs a blank placeholder.
             'blankSolution' => str_repeat($gridBlank, $gridSize * $gridSize),
             'versusConfig' => [
+                'reverb' => config('broadcasting.default') === 'reverb' ? config('gazette.reverb_client') : null,
                 'code' => $code,
                 'playerId' => $player['id'],
                 'initialState' => $state,

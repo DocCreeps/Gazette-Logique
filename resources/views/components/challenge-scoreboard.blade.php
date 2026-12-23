@@ -21,7 +21,7 @@
             <li
                 data-challenge-rank
                 class="border p-3"
-                :class="entry.isPlayer && completed ? (challengeResult()?.beaten ? 'border-emerald-800 bg-emerald-50/60' : 'border-red-800 bg-red-50/60') : (position === 0 ? 'border-amber-700 bg-amber-50/70' : 'border-stone-300 bg-white')"
+                :class="entry.isPlayer && completed ? (challengeBeaten() ? 'border-emerald-800 bg-emerald-50/60' : 'border-red-800 bg-red-50/60') : (position === 0 ? 'border-amber-700 bg-amber-50/70' : 'border-stone-300 bg-white')"
             >
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex min-w-0 items-center gap-2">
@@ -30,7 +30,7 @@
                             <strong class="block truncate text-xs text-stone-900" x-text="entry.label">Créateur</strong>
                             <span x-show="!entry.isPlayer" class="block text-[9px] font-semibold uppercase tracking-wider text-amber-900">Score à battre</span>
                             <span x-show="entry.isPlayer && !completed" class="block text-[9px] font-semibold uppercase tracking-wider text-stone-500">En cours</span>
-                            <span x-show="entry.isPlayer && completed" x-text="challengeResult()?.beaten ? 'Victoire' : 'Défaite'" class="block text-[9px] font-semibold uppercase tracking-wider" :class="challengeResult()?.beaten ? 'text-emerald-900' : 'text-red-900'">Victoire</span>
+                            <span x-show="entry.isPlayer && completed" x-text="challengeBeaten() ? 'Victoire' : 'Défaite'" class="block text-[9px] font-semibold uppercase tracking-wider" :class="challengeBeaten() ? 'text-emerald-900' : 'text-red-900'">Victoire</span>
                         </div>
                     </div>
                     <strong class="shrink-0 font-mono text-xs font-bold tabular-nums text-stone-950" x-text="formattedTime(entry.seconds)">00:00</strong>

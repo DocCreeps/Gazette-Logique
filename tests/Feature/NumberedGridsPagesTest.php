@@ -50,7 +50,7 @@ test('a sudoku grid has an address: the same number always opens the same grid',
     $this->get(route('sudoku.grid', 'hard-48213'))
         ->assertOk()
         ->assertSeeText('Numéro de grille')
-        ->assertSee('number: 48213');
+        ->assertSee('"number":48213');
 });
 
 test('a malformed or out-of-range reference is a 404', function (string $ref) {

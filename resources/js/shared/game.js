@@ -61,14 +61,11 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
             this.loadHelpers();
             if (this.versus) Object.assign(this.helpers, this.versus.helpers);
             const route = this.currentRoute();
-            const requestedSession = takeGameSessionResumeRequest();
-            const activeSession = findGameSessionToResume(mode, route);
-            const session = requestedSession?.mode === mode
+            const requestedSession = this.versus ? null : takeGameSessionResumeRequest();
+            const session = requestedSession?.mode === mode && requestedSession.route === route
                 ? requestedSession
-                : activeSession && (!activeSession.daily || activeSession.daily.date === initialConfig.daily?.date)
-                    ? activeSession
-                    : null;
-            if (session) {
+                : findGameSessionToResume(mode, route);
+            if (!this.versus && session && session.daily?.date === initialConfig.daily?.date) {
                 this.loadGameData({ ...initialConfig, ...session });
                 this.restoreGameSession(session);
                 this.sessionStatus = 'active';
@@ -80,16 +77,14 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
                 if (!isBinairo && this.helpers.autoNotes) this.refreshAutoNotes();
             }
             this.sessionReady = true;
-            this.$watch?.('cells', () => this.scheduleSessionSave());
-            this.$watch?.('notes', () => this.scheduleSessionSave());
-            this.$watch?.('selectedIndex', () => this.scheduleSessionSave());
-            this.$watch?.('lockedDigit', () => this.scheduleSessionSave());
-            this.$watch?.('noteMode', () => this.scheduleSessionSave());
-            this.$watch?.('mistakes', () => this.scheduleSessionSave());
-            this.$watch?.('hintsUsed', () => this.scheduleSessionSave());
-            this.sessionPageHideHandler = () => this.persistGameSession();
-            globalThis.window?.addEventListener?.('pagehide', this.sessionPageHideHandler);
-            this.persistGameSession();
+            if (!this.versus) {
+                const fields = ['cells', 'selectedIndex', 'lockedDigit', 'mistakes', 'hintsUsed'];
+                if (!isBinairo) fields.push('notes', 'noteMode');
+                for (const field of fields) this.$watch?.(field, () => this.scheduleSessionSave());
+                this.sessionPageHideHandler = () => this.persistGameSession();
+                globalThis.window?.addEventListener?.('pagehide', this.sessionPageHideHandler);
+                this.persistGameSession();
+            }
             this.startTimer();
             if (this.versus) this.initVersus();
         },
@@ -179,7 +174,7 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
             this.dailyCompletionRecorded = false;
             this.completed = false;
             this.paused = false;
-            const selectedIndex = Number(session.selectedIndex);
+            const selectedIndex = session.selectedIndex === null ? null : Number(session.selectedIndex);
             this.selectedIndex = Number.isInteger(selectedIndex) && selectedIndex >= 0 && selectedIndex < this.cells.length
                 ? selectedIndex
                 : null;

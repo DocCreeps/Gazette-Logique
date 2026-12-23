@@ -7,7 +7,7 @@
         <ol class="mt-2 divide-y divide-stone-200">
             <template x-for="(record, index) in bestRecords()" :key="record.id">
                 <li class="flex items-center justify-between gap-3 py-3">
-                    <span class="flex min-w-0 items-center gap-3"><span class="font-serif text-lg font-bold text-stone-600" x-text="String(index + 1).padStart(2, '0')">01</span><span class="min-w-0"><strong class="block truncate text-sm text-stone-900" x-text="modeLabel(record.mode) + ' · ' + difficultyLabel(record.difficulty)"></strong><span class="mt-0.5 block text-[10px] text-stone-600" x-text="sessionKind(record) + ' · ' + formatDate(record.completedAt)"></span></span></span>
+                    <span class="flex min-w-0 items-center gap-3"><span class="font-serif text-lg font-bold text-stone-600" x-text="rankLabel(index)">01</span><span class="min-w-0"><strong class="block truncate text-sm text-stone-900" x-text="modeLabel(record.mode) + ' · ' + difficultyLabel(record.difficulty)"></strong><span class="mt-0.5 block text-[10px] text-stone-600" x-text="sessionKind(record) + ' · ' + formatDate(record.completedAt)"></span></span></span>
                     <strong class="shrink-0 font-mono text-sm tabular-nums text-stone-950" x-text="formatTime(record.elapsedSeconds)">0 min 00 s</strong>
                 </li>
             </template>

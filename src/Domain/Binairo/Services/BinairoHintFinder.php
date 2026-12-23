@@ -26,7 +26,7 @@ final class BinairoHintFinder
             return null;
         }
 
-        $solveResult = $this->solver->solve($grid);
+        $solveResult = $this->solver->solveUserGrid($grid);
         if ($solveResult->status === BinairoSolveStatus::Unsolvable || $solveResult->solution === null) {
             return null;
         }

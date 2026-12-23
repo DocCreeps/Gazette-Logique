@@ -5,12 +5,41 @@ declare(strict_types=1);
 namespace Domain\Binairo\Services;
 
 use Domain\Binairo\ValueObjects\BinairoGrid;
+use Domain\Binairo\ValueObjects\BinairoSize;
 
 /**
  * Pure Binairo rule evaluation: triplets, half-count balance, and row/column uniqueness.
  */
 final class BinairoRules
 {
+    /** @var array<int, array<int, list<int>>> */
+    private array $lines = [];
+
+    /**
+     * Enumerate balanced lines without triplets in the original lexicographic order used by numbered grids.
+     * The low bit of each key corresponds to the first cell, for fast row and column checks.
+     *
+     * @return array<int, list<int>>
+     */
+    public function validLines(BinairoSize $size): array
+    {
+        $n = $size->value;
+        if (isset($this->lines[$n])) {
+            return $this->lines[$n];
+        }
+
+        $lines = [];
+        for ($i = 0; $i < (1 << $n); $i++) {
+            $digits = str_pad(decbin($i), $n, '0', STR_PAD_LEFT);
+            if (substr_count($digits, '1') !== $size->half() || str_contains($digits, '000') || str_contains($digits, '111')) {
+                continue;
+            }
+            $lines[bindec(strrev($digits))] = array_map('intval', str_split($digits));
+        }
+
+        return $this->lines[$n] = $lines;
+    }
+
     /**
      * Returns sorted 0-based cell indices participating in any rule violation.
      *
@@ -57,7 +86,7 @@ final class BinairoRules
     /**
      * Returns -1 if unconstrained, 0 or 1 if forced, or -2 on contradiction.
      *
-     * @param  list<int>  $cells
+     * @param  array<int, int>  $cells
      */
     public function forcedByNeighbors(array $cells, int $line, int $pos, int $n, bool $isRow): int
     {

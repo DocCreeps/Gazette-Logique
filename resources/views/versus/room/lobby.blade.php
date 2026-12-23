@@ -57,7 +57,7 @@
     <aside class="border border-stone-300 bg-white p-5">
         <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500">Règles de la manche</p>
         <ul class="mt-3 space-y-2 text-sm leading-relaxed text-stone-700">
-            <li>• La même grille {{ $isBinairo ? 'Binario '.$room['size_label'] : 'Sudoku 9×9' }} pour chaque joueur.</li>
+            <li>• La même grille {{ $isBinairo ? 'Binairo '.$room['size_label'] : 'Sudoku 9×9' }} pour chaque joueur.</li>
             <li>• Le chrono part au même moment pour toute la room.</li>
             <li>• Le classement compare les résolutions, la progression et les erreurs.</li>
             <li>• Chaque nouvelle saisie en erreur est comptée, même après correction{{ $room['helpers']['checkAgainstSolution'] ? ' ; la solution sert de référence' : ' ; seules les règles du jeu sont vérifiées' }}.</li>

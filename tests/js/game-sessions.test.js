@@ -71,7 +71,10 @@ test('only an active session for the same mode and route resumes automatically',
     storage();
     saveGameSession(session({ id: 'parked', status: 'parked' }));
     saveGameSession(session({ id: 'other-route', route: '/sudoku/grille/123', updatedAt: 3 }));
-    saveGameSession(session({ id: 'binairo', mode: 'binairo', route: '/sudoku', updatedAt: 4 }));
+    assert.equal(saveGameSession(session({
+        id: 'binairo', mode: 'binairo', route: '/sudoku', updatedAt: 4, size: 6,
+        puzzle: '.'.repeat(36), cells: '.'.repeat(36), solution: '01'.repeat(18),
+    })), true);
 
     assert.equal(findGameSessionToResume('sudoku', '/sudoku'), null);
     saveGameSession(session({ id: 'active', updatedAt: 5 }));
@@ -92,10 +95,21 @@ test('invalid sessions and unavailable storage fail safely', () => {
     values.set('gazette:game-sessions:v1', JSON.stringify([{ id: 'bad', mode: 'sudoku' }]));
     assert.deepEqual(getGameSessions(), []);
     assert.equal(saveGameSession({ id: 'bad', mode: 'nope' }), false);
+    for (const route of ['//example.com', '/\\example.com', '/\n/example.com', 'https://example.com']) {
+        assert.equal(saveGameSession(session({ route })), false);
+    }
+    assert.equal(saveGameSession(session({ cells: '.'.repeat(81) })), false);
+    assert.equal(saveGameSession(session({ cells: '0'.repeat(80) })), false);
 
     delete globalThis.localStorage;
     assert.deepEqual(getGameSessions(), []);
     assert.equal(removeGameSession('missing'), false);
+});
+
+test('only Binairo counts zero as a filled cell', () => {
+    const component = gameSessionsComponent();
+    assert.equal(component.progress({ mode: 'binairo', cells: '01..' }), 50);
+    assert.equal(component.progress({ mode: 'sudoku', cells: '0100' }), 25);
 });
 
 test('statistics count parked and abandoned games separately', () => {

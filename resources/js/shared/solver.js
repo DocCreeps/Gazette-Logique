@@ -17,6 +17,11 @@ export function createSolver(grid, size) {
             return this.size * this.size;
         },
 
+        // 1-based template index -> row (Alpine's CSP build cannot call Math in a template).
+        gridRow(index) {
+            return Math.floor((index - 1) / this.size);
+        },
+
         selectCell(index) {
             this.selectedIndex = index;
         },

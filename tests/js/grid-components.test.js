@@ -293,3 +293,35 @@ test('versus hints respect the start delay, the first hint display and placement
         assert.equal(game.hintsAvailable(), 1);
     }
 });
+
+test('template helpers replace the Math, String and template-literal expressions the CSP build cannot evaluate', () => {
+    const sudoku = sudokuGameComponent({ puzzle: '0'.repeat(81) });
+    sudoku.number = 48213;
+    sudoku.cells = Array(81).fill(0);
+    sudoku.cells[0] = 5;
+
+    assert.equal(sudoku.numberLabel(), '#048213');
+    assert.equal(sudoku.remainingLabel(5), '8 rest.');
+    for (let index = 1; index < 12; index++) sudoku.cells[index] = 5;
+    assert.equal(sudoku.remainingLabel(5), '0 rest.', 'never negative once more than nine are placed');
+    assert.deepEqual([1, 9, 10, 81].map((index) => sudoku.gridRow(index)), [0, 0, 1, 8]);
+
+    const binairo = binairoGameComponent({ puzzle: '.'.repeat(36), size: 6 });
+    binairo.size = 6;
+    binairo.number = 123;
+    binairo.cells = Array(36).fill(-1);
+    assert.equal(binairo.numberLabel(), '#123');
+    assert.deepEqual([1, 6, 7, 36].map((index) => binairo.gridRow(index)), [0, 0, 1, 5]);
+
+    binairo.selectedIndex = null;
+    assert.equal(binairo.selectedRowStatsLabel(), '');
+    assert.equal(binairo.selectedColStatsLabel(), '');
+    binairo.selectedIndex = 0;
+    binairo.cells[0] = 0;
+    binairo.cells[1] = 1;
+    assert.equal(binairo.selectedRowStatsLabel(), '0:1/3 · 1:1/3');
+    assert.equal(binairo.selectedColStatsLabel(), '0:1/3 · 1:0/3');
+
+    assert.equal(sudokuSolverComponent().gridRow(10), 1);
+    assert.equal(binairoSolverComponent(8).gridRow(9), 1);
+});

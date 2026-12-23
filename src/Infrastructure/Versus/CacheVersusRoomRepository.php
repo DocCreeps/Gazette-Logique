@@ -12,6 +12,7 @@ use Domain\Versus\RoomNotFound;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
+use LogicException;
 
 /**
  * Temporary Versus rooms kept in the configured cache store (config/gazette.php → cache_store).
@@ -46,7 +47,7 @@ final class CacheVersusRoomRepository implements VersusRoomRepository
 
     public function update(string $code, Closure $mutate): Room
     {
-        $room = $this->cache()->lock($this->roomLockKey($code), 10)->block(5, function () use ($code, $mutate): Room {
+        $room = $this->locks()->lock($this->roomLockKey($code), 10)->block(5, function () use ($code, $mutate): Room {
             $room = $this->find($code) ?? throw new RoomNotFound('Room introuvable.');
 
             $mutate($room);
@@ -99,7 +100,7 @@ final class CacheVersusRoomRepository implements VersusRoomRepository
     /** @param list<string> $codes */
     private function purgeFromPublicIndex(array $codes): void
     {
-        $this->cache()->lock('versus:public:index:lock', 10)->block(5, function () use ($codes): void {
+        $this->locks()->lock('versus:public:index:lock', 10)->block(5, function () use ($codes): void {
             $index = $this->cache()->get(self::PUBLIC_INDEX_KEY, []);
             if (! is_array($index)) {
                 return;
@@ -118,7 +119,11 @@ final class CacheVersusRoomRepository implements VersusRoomRepository
 
     private function syncPublicIndex(Room $room): void
     {
-        $this->cache()->lock('versus:public:index:lock', 10)->block(5, function () use ($room): void {
+        if (! $room->isPublic()) {
+            return;
+        }
+
+        $this->locks()->lock('versus:public:index:lock', 10)->block(5, function () use ($room): void {
             $codes = $this->cache()->get(self::PUBLIC_INDEX_KEY, []);
             $codes = is_array($codes) ? $codes : [];
 
@@ -147,7 +152,16 @@ final class CacheVersusRoomRepository implements VersusRoomRepository
         return 'versus:room:lock:'.strtoupper($code);
     }
 
-    /** @return Repository&LockProvider */
+    private function locks(): LockProvider
+    {
+        $store = $this->cache()->getStore();
+        if (! $store instanceof LockProvider) {
+            throw new LogicException('Le cache Versus doit prendre en charge les verrous atomiques.');
+        }
+
+        return $store;
+    }
+
     private function cache(): Repository
     {
         return Cache::store(config('gazette.cache_store'));

@@ -17,15 +17,21 @@ final class BinairoSolver
 {
     public const int DEFAULT_MAX_NODES = 250_000;
 
-    /**
-     * Limits for grids typed in by a visitor (see solveUserGrid). A node costs about 0.13 ms on a sparse 12×12 grid:
-     * the default budget can burn 8 s there, while the hardest generated grids (12×12 expert) need about 7,000 nodes
-     * and 0.8 s. Per-call limits only: generation keeps the default budget, so numbered grids and their permanent
-     * links do not change.
-     */
+    /** Stricter per-request limits apply to grids submitted by visitors. */
     public const int USER_MAX_NODES = 15_000;
 
     public const float USER_TIME_LIMIT_SECONDS = 2.0;
+
+    private ?BinairoSize $size = null;
+
+    /** @var list<int> */
+    private array $patterns = [];
+
+    /** @var array<int, array{int, int}> */
+    private array $deductions = [];
+
+    /** @var array<int, int> */
+    private array $positions = [];
 
     private int $budget = 0;
 
@@ -52,264 +58,181 @@ final class BinairoSolver
             return new BinairoSolveResult(BinairoSolveStatus::Unsolvable, null, 0);
         }
 
-        $cells = $grid->toFlatArray();
-        $firstSolution = null;
-        $count = 0;
+        $n = $grid->size->value;
+        $this->prepareLines($grid->size);
+        // Indices 0..n-1 are rows, n..2n-1 are columns. A set bit fixes that digit.
+        $zeros = $ones = array_fill(0, 2 * $n, 0);
+        foreach ($grid->toFlatArray() as $index => $digit) {
+            if ($digit === BinairoGrid::EMPTY) {
+                continue;
+            }
+
+            $row = intdiv($index, $n);
+            $column = $index % $n;
+            if ($digit === 0) {
+                $zeros[$row] |= 1 << $column;
+                $zeros[$n + $column] |= 1 << $row;
+            } else {
+                $ones[$row] |= 1 << $column;
+                $ones[$n + $column] |= 1 << $row;
+            }
+        }
 
         $this->budget = $maxNodes === null ? $this->maxNodes : min($this->maxNodes, $maxNodes);
         $this->deadline = $deadline;
+        $solutions = [];
 
         try {
-            $this->search($cells, $grid->size, 2, false, $count, $firstSolution);
+            $this->search($zeros, $ones, $n, $solutions);
         } catch (SolverBudgetExceeded) {
             return new BinairoSolveResult(BinairoSolveStatus::TooComplex, null, 0);
         }
 
-        if ($count === 0) {
+        if ($solutions === []) {
             return new BinairoSolveResult(BinairoSolveStatus::Unsolvable, null, 0);
         }
 
-        $solutionGrid = BinairoGrid::fromFlatArray($firstSolution, $grid->size);
-        $status = $count === 1 ? BinairoSolveStatus::Unique : BinairoSolveStatus::Multiple;
+        $lines = $this->rules->validLines($grid->size);
+        $cells = [];
+        foreach ($solutions[0] as $mask) {
+            array_push($cells, ...$lines[$mask]);
+        }
+        $status = count($solutions) === 1 ? BinairoSolveStatus::Unique : BinairoSolveStatus::Multiple;
 
-        return new BinairoSolveResult($status, $solutionGrid, $count);
+        return new BinairoSolveResult($status, BinairoGrid::fromFlatArray($cells, $grid->size), count($solutions));
     }
 
-    public function hasUniqueSolution(BinairoGrid $grid): bool
+    public function hasUniqueSolution(BinairoGrid $grid, ?float $deadline = null): bool
     {
-        return $this->solve($grid)->status === BinairoSolveStatus::Unique;
+        return $this->solve($grid, deadline: $deadline)->status === BinairoSolveStatus::Unique;
     }
 
-    /**
-     * @param  list<int>  $cells
-     * @param  list<int>|null  $firstSolution
-     */
-    private function search(
-        array $cells,
-        BinairoSize $size,
-        int $limit,
-        bool $randomize,
-        int &$count,
-        ?array &$firstSolution,
-    ): void {
-        if ($count >= $limit) {
+    private function prepareLines(BinairoSize $size): void
+    {
+        if ($this->size === $size) {
             return;
         }
 
-        if (--$this->budget < 0 || ($this->deadline !== null && ($this->budget & 15) === 0 && microtime(true) > $this->deadline)) {
+        $this->size = $size;
+        $this->patterns = array_keys($this->rules->validLines($size));
+        $this->deductions = [];
+        $this->positions = [];
+        for ($i = 0; $i < $size->value; $i++) {
+            $this->positions[1 << $i] = $i;
+        }
+    }
+
+    /**
+     * Intersect every legal completion of a partial line. Digits common to all completions
+     * are forced. Overlapping zero and one masks signal that there is no completion.
+     * Cache these deductions across the successive clue removals made by the generator.
+     *
+     * @return array{int, int}
+     */
+    private function deductions(int $zeros, int $ones, int $n): array
+    {
+        $key = ($zeros << $n) | $ones;
+        if (isset($this->deductions[$key])) {
+            return $this->deductions[$key];
+        }
+
+        $full = (1 << $n) - 1;
+        $forcedZeros = $forcedOnes = $full;
+        foreach ($this->patterns as $pattern) {
+            if (($pattern & $zeros) !== 0 || ($pattern & $ones) !== $ones) {
+                continue;
+            }
+            $forcedZeros &= ~$pattern;
+            $forcedOnes &= $pattern;
+            if ($forcedZeros === $zeros && $forcedOnes === $ones) {
+                break;
+            }
+        }
+
+        if (count($this->deductions) >= 16384) {
+            $this->deductions = [];
+        }
+
+        return $this->deductions[$key] = [$forcedZeros, $forcedOnes];
+    }
+
+    /**
+     * @param  array<int, int>  $zeros
+     * @param  array<int, int>  $ones
+     * @param  list<array<int, int>>  $solutions
+     */
+    private function search(array $zeros, array $ones, int $n, array &$solutions): void
+    {
+        if (--$this->budget < 0 || ($this->deadline !== null && microtime(true) >= $this->deadline)) {
             throw new SolverBudgetExceeded;
         }
 
-        if (! $this->propagate($cells, $size)) {
-            return;
-        }
-
-        $bestIdx = $this->pickBranchCell($cells, $size);
-        if ($bestIdx === -1) {
-            $count++;
-            if ($firstSolution === null) {
-                $firstSolution = $cells;
-            }
-
-            return;
-        }
-
-        $candidates = [0, 1];
-        if ($randomize && random_int(0, 1) === 1) {
-            $candidates = [1, 0];
-        }
-
-        foreach ($candidates as $digit) {
-            $next = $cells;
-            $next[$bestIdx] = $digit;
-            $this->search($next, $size, $limit, $randomize, $count, $firstSolution);
-
-            if ($count >= $limit) {
-                return;
-            }
-        }
-    }
-
-    /**
-     * Applies deterministic Binairo deductions until fixpoint or contradiction.
-     *
-     * @param  list<int>  $cells
-     */
-    private function propagate(array &$cells, BinairoSize $size): bool
-    {
-        $n = $size->value;
-        $half = $size->half();
-
+        $full = (1 << $n) - 1;
         do {
             $changed = false;
-            $completedRows = [];
-            $completedCols = [];
+            $completed = [[], []];
+            $bestCount = $n + 1;
+            $branch = null;
 
-            for ($line = 0; $line < $n; $line++) {
-                if (! $this->propagateLine($cells, $line, $n, $half, true, $completedRows, $changed)) {
-                    return false;
+            for ($line = 0; $line < 2 * $n; $line++) {
+                $axis = $line < $n ? 0 : 1;
+                [$zero, $one] = $this->deductions($zeros[$line], $ones[$line], $n);
+                if (($zero & $one) !== 0) {
+                    return;
                 }
-                if (! $this->propagateLine($cells, $line, $n, $half, false, $completedCols, $changed)) {
-                    return false;
+
+                $empty = $full ^ ($zero | $one);
+                if ($empty === 0) {
+                    if (isset($completed[$axis][$one])) {
+                        return;
+                    }
+                    $completed[$axis][$one] = true;
+                } else {
+                    $count = substr_count(decbin($empty), '1');
+                    if ($count < $bestCount) {
+                        $bestCount = $count;
+                        $branch = [$line, $this->positions[$empty & -$empty]];
+                    }
+                }
+
+                // Mirror newly fixed digits into the perpendicular lines.
+                $added = ($zero ^ $zeros[$line]) | ($one ^ $ones[$line]);
+                if ($added === 0) {
+                    continue;
+                }
+                $changed = true;
+                $zeros[$line] = $zero;
+                $ones[$line] = $one;
+                $crossBit = 1 << ($line % $n);
+                while ($added !== 0) {
+                    $bit = $added & -$added;
+                    $cross = ($axis === 0 ? $n : 0) + $this->positions[$bit];
+                    if (($zero & $bit) !== 0) {
+                        $zeros[$cross] |= $crossBit;
+                    } else {
+                        $ones[$cross] |= $crossBit;
+                    }
+                    $added ^= $bit;
                 }
             }
         } while ($changed);
 
-        return true;
-    }
+        if ($branch === null) {
+            $solutions[] = array_slice($ones, 0, $n);
 
-    /**
-     * @param  list<int>  $cells
-     * @param  array<string, true>  $completedLines
-     */
-    private function propagateLine(
-        array &$cells,
-        int $line,
-        int $n,
-        int $half,
-        bool $isRow,
-        array &$completedLines,
-        bool &$changed,
-    ): bool {
-        $zeros = 0;
-        $ones = 0;
-        $emptyPositions = [];
-
-        for ($i = 0; $i < $n; $i++) {
-            $idx = $isRow ? ($line * $n + $i) : ($i * $n + $line);
-            $val = $cells[$idx];
-
-            if ($val === 0) {
-                $zeros++;
-            } elseif ($val === 1) {
-                $ones++;
-            } else {
-                $emptyPositions[] = [$i, $idx];
-            }
+            return;
         }
 
-        if ($zeros > $half || $ones > $half) {
-            return false;
+        [$line, $position] = $branch;
+        $cross = ($line < $n ? $n : 0) + $position;
+        $nextZeros = $zeros;
+        $nextZeros[$line] |= 1 << $position;
+        $nextZeros[$cross] |= 1 << ($line % $n);
+        $this->search($nextZeros, $ones, $n, $solutions);
+        if (count($solutions) < 2) {
+            $ones[$line] |= 1 << $position;
+            $ones[$cross] |= 1 << ($line % $n);
+            $this->search($zeros, $ones, $n, $solutions);
         }
-
-        // Rule: triplet prevention (XX_, _XX, X_X)
-        foreach ($emptyPositions as [$pos, $idx]) {
-            $forced = $this->rules->forcedByNeighbors($cells, $line, $pos, $n, $isRow);
-            if ($forced === -2) {
-                return false;
-            }
-            if ($forced !== BinairoGrid::EMPTY) {
-                $cells[$idx] = $forced;
-                if ($forced === 0) {
-                    $zeros++;
-                } else {
-                    $ones++;
-                }
-                $changed = true;
-            }
-        }
-
-        if ($zeros > $half || $ones > $half) {
-            return false;
-        }
-
-        // Rule: quota completion
-        if ($zeros === $half || $ones === $half) {
-            $fillDigit = $zeros === $half ? 1 : 0;
-            for ($i = 0; $i < $n; $i++) {
-                $idx = $isRow ? ($line * $n + $i) : ($i * $n + $line);
-                if ($cells[$idx] === BinairoGrid::EMPTY) {
-                    $cells[$idx] = $fillDigit;
-                    if ($fillDigit === 0) {
-                        $zeros++;
-                    } else {
-                        $ones++;
-                    }
-                    $changed = true;
-                }
-            }
-        }
-
-        // Re-validate triplets, counts, and uniqueness on the line
-        $signature = '';
-        $emptyIndices = [];
-
-        for ($i = 0; $i < $n; $i++) {
-            $idx = $isRow ? ($line * $n + $i) : ($i * $n + $line);
-            $val = $cells[$idx];
-
-            if ($val === BinairoGrid::EMPTY) {
-                $emptyIndices[] = $idx;
-                $signature .= '.';
-            } else {
-                $signature .= (string) $val;
-            }
-
-            if ($i >= 2 && $val !== BinairoGrid::EMPTY) {
-                $prev1 = $cells[$isRow ? ($line * $n + $i - 1) : (($i - 1) * $n + $line)];
-                $prev2 = $cells[$isRow ? ($line * $n + $i - 2) : (($i - 2) * $n + $line)];
-                if ($val === $prev1 && $val === $prev2) {
-                    return false;
-                }
-            }
-        }
-
-        if ($emptyIndices === []) {
-            if (isset($completedLines[$signature])) {
-                return false;
-            }
-            $completedLines[$signature] = true;
-        } elseif (count($emptyIndices) === 2 && $zeros === $half - 1 && $ones === $half - 1) {
-            // Uniqueness lookahead: if one of the 2 remaining permutations duplicates an existing line, force the other.
-            $firstSig = $this->rules->fillTwoEmpty($signature, '0', '1');
-            $secondSig = $this->rules->fillTwoEmpty($signature, '1', '0');
-
-            $firstBad = isset($completedLines[$firstSig]);
-            $secondBad = isset($completedLines[$secondSig]);
-
-            if ($firstBad && $secondBad) {
-                return false;
-            }
-            if ($firstBad) {
-                $cells[$emptyIndices[0]] = 1;
-                $cells[$emptyIndices[1]] = 0;
-                $changed = true;
-            } elseif ($secondBad) {
-                $cells[$emptyIndices[0]] = 0;
-                $cells[$emptyIndices[1]] = 1;
-                $changed = true;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Picks an empty cell from the most constrained row/column (fewest remaining blanks).
-     *
-     * @param  list<int>  $cells
-     */
-    private function pickBranchCell(array $cells, BinairoSize $size): int
-    {
-        $n = $size->value;
-        $bestIdx = -1;
-        $bestEmptyCount = $n + 1;
-
-        for ($r = 0; $r < $n; $r++) {
-            $emptyInRow = [];
-            for ($c = 0; $c < $n; $c++) {
-                $idx = $r * $n + $c;
-                if ($cells[$idx] === BinairoGrid::EMPTY) {
-                    $emptyInRow[] = $idx;
-                }
-            }
-
-            if ($emptyInRow !== [] && count($emptyInRow) < $bestEmptyCount) {
-                $bestEmptyCount = count($emptyInRow);
-                $bestIdx = $emptyInRow[0];
-            }
-        }
-
-        return $bestIdx;
     }
 }

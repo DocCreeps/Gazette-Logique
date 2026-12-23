@@ -78,7 +78,7 @@
                         class="flex w-full flex-col items-center justify-center border py-2 transition disabled:opacity-50"
                     >
                         <span class="font-serif text-lg font-bold tabular-nums" x-text="digit"></span>
-                        <span x-show="helpers.showRemainingCounts" class="text-[9px] tabular-nums text-stone-500" x-text="Math.max(0, remainingCount(digit)) + ' rest.'"></span>
+                        <span x-show="helpers.showRemainingCounts" class="text-[9px] tabular-nums text-stone-500" x-text="remainingLabel(digit)"></span>
                     </button>
                 </template>
             </div>
@@ -114,7 +114,7 @@
                     <div class="h-1 w-full overflow-hidden bg-stone-200"><div class="h-full bg-amber-700 transition-all" :style="'width: ' + hintRechargeProgress() + '%' "></div></div>
                 </div>
             @endif
-            <div x-show="hint" x-cloak class="mt-3 border-l-4 border-amber-700 bg-amber-50 p-3 text-sm text-amber-950"><strong x-text="hint?.techniqueLabel"></strong><p class="mt-1" x-text="hint?.explanation"></p></div>
+            <div x-show="hint" x-cloak class="mt-3 border-l-4 border-amber-700 bg-amber-50 p-3 text-sm text-amber-950"><strong x-text="hint && hint.techniqueLabel"></strong><p class="mt-1" x-text="hint && hint.explanation"></p></div>
         </section>
         <section data-versus-leaderboard class="order-1 border border-stone-400 bg-[#fcf9f2] p-4 sm:p-5">
             <div class="flex items-start justify-between gap-3">
@@ -170,7 +170,7 @@
         <div class="order-3">
             @if ($isBinairo)
                 <section class="border border-stone-400 bg-[#fcf9f2] p-4">
-                    <p class="font-serif text-base font-bold text-stone-950">Règles Binario</p>
+                    <p class="font-serif text-base font-bold text-stone-950">Règles Binairo</p>
                     <p class="mt-2 text-xs leading-relaxed text-stone-600">Chaque ligne et colonne contient autant de 0 que de 1, sans trois valeurs identiques à la suite et sans ligne identique. Les aides communes ont été choisies à la création de la room.</p>
                 </section>
             @else

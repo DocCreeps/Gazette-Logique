@@ -48,7 +48,7 @@ test('statistics show mode breakdowns, Versus and shared challenge results', asy
     await expect(page.getByRole('heading', { name: 'Statistiques Versus' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Résultats des défis' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sudoku', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Binario', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Binairo', exact: true })).toBeVisible();
     await expect(page.getByText('2 résultats classés')).toBeVisible();
     await expect(page.getByRole('cell', { name: '1re place' })).toBeVisible();
     await expect(page.getByRole('cell', { name: '2e place' })).toBeVisible();

@@ -98,6 +98,10 @@ export function gameStatistics() {
             window.removeEventListener('storage', this.storageListener);
         },
 
+        rankLabel(index) {
+            return String(index + 1).padStart(2, '0');
+        },
+
         refresh() {
             this.records = readRecords().sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
         },
@@ -230,7 +234,7 @@ export function gameStatistics() {
         },
 
         modeLabel(mode) {
-            return mode === 'binairo' ? 'Binario' : 'Sudoku';
+            return mode === 'binairo' ? 'Binairo' : 'Sudoku';
         },
 
         formatTime(seconds) {

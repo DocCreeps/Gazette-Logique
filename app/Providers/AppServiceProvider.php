@@ -62,9 +62,9 @@ class AppServiceProvider extends ServiceProvider
 
         VersusRateLimits::register();
 
-        // Tests should exercise the built manifest even if a developer's Vite HMR server is running locally.
-        if ($this->app->environment('testing')) {
-            Vite::useHotFile(storage_path('framework/testing-vite.hot'));
+        // A leftover public/hot must never redirect visitors to a development server.
+        if (! $this->app->environment('local')) {
+            Vite::useHotFile(storage_path('framework/vite-disabled.hot'));
         }
 
         // Trust the reverse proxy so request()->ip() / isSecure() reflect the real client (rate limits, HSTS, cookies).

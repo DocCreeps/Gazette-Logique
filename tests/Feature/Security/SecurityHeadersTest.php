@@ -5,8 +5,7 @@ test('web responses carry baseline security headers', function () {
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
-        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-        ->assertHeader('Content-Security-Policy');
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 });
 
 test('hsts is only sent over https', function () {

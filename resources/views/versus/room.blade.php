@@ -1,12 +1,13 @@
 <x-layouts::app title="Room {{ $room['code'] }} — Versus">
     <div
-        x-data="{{ $isBinairo ? 'binairoGame' : 'sudokuGame' }}({
-            puzzle: @js($room['puzzle']), solution: @js($blankSolution), difficulty: @js($room['difficulty']),
-            difficultyLabel: @js(\Domain\Shared\ValueObjects\Difficulty::from($room['difficulty'])->label()),
-            cluesCount: @js($cluesCount), size: @js($gridSize), sizeLabel: @js($room['size_label'] ?? '9×9'),
-            maxHints: 2, hintsUsed: @js($player['hints_used']),
-            rechargeSeconds: 60, rechargePlacements: 6, versus: @js($versusConfig)
-        })"
+        x-data="{{ $isBinairo ? 'binairoGame' : 'sudokuGame' }}($el.dataset.game)"
+        data-game="{{ json_encode([
+            'puzzle' => $room['puzzle'], 'solution' => $blankSolution, 'difficulty' => $room['difficulty'],
+            'difficultyLabel' => \Domain\Shared\ValueObjects\Difficulty::from($room['difficulty'])->label(),
+            'cluesCount' => $cluesCount, 'size' => $gridSize, 'sizeLabel' => $room['size_label'] ?? '9×9',
+            'maxHints' => 2, 'hintsUsed' => $player['hints_used'],
+            'rechargeSeconds' => 60, 'rechargePlacements' => 6, 'versus' => $versusConfig,
+        ], JSON_THROW_ON_ERROR) }}"
         x-on:keydown.window="handleKeydown($event)"
         class="space-y-5"
     >

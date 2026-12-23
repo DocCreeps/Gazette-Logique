@@ -167,3 +167,10 @@ test('completed Versus records persist placement and player count', () => {
     assert.equal(JSON.parse(storage.get('gazette:game-statistics:v1'))[0].versusPlacement, 2);
     assert.equal(JSON.parse(storage.get('gazette:game-statistics:v1'))[0].versusParticipants, 4);
 });
+
+test('ranking labels are zero-padded for the CSP-build templates', () => {
+    const statistics = gameStatistics();
+
+    assert.equal(statistics.rankLabel(0), '01');
+    assert.equal(statistics.rankLabel(11), '12');
+});

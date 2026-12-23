@@ -139,3 +139,20 @@ test('sharing prefers the native sheet, then the clipboard, and reports a cancel
 
     assert.equal(await shareText({ title: 't', text: 'hello' }, { navigator: {} }), 'failed');
 });
+
+test('challenge accessors are safe before and after completion', () => {
+    const methods = shareMethods({ gameLabel: 'Sudoku' });
+    const game = {
+        completed: false,
+        challengeResult() {
+            return this.completed ? { beaten: true, text: 'Bravo' } : null;
+        },
+    };
+
+    assert.equal(methods.challengeBeaten.call(game), false);
+    assert.equal(methods.challengeResultText.call(game), '');
+
+    game.completed = true;
+    assert.equal(methods.challengeBeaten.call(game), true);
+    assert.equal(methods.challengeResultText.call(game), 'Bravo');
+});

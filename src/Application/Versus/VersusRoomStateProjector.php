@@ -17,7 +17,6 @@ use Domain\Versus\VersusRules;
 /**
  * Builds view and broadcast projections without exposing private room data.
  *
- * @phpstan-import-type RoomData from Room
  * @phpstan-import-type RoomNotification from Room
  *
  * @phpstan-type VersusStatePlayer array{
@@ -85,7 +84,7 @@ final readonly class VersusRoomStateProjector
     public function viewRoom(Room $room): array
     {
         $view = $room->toArray();
-        $view['helpers'] = $this->normalizeHelpers($view['helpers'], $room->puzzle->mode);
+        $view['helpers'] = $this->normalizeHelpers($room->settings->helpers, $room->puzzle->mode);
         unset($view['solution']);
         $view['players'] = array_map(static function (array $player): array {
             unset($player['token_hash']);
@@ -124,7 +123,7 @@ final readonly class VersusRoomStateProjector
             'rematchAvailable' => $room->hasRematch(),
             // The grid's address is only revealed once the round is over (it would give the grid away before).
             'reference' => $finished ? $this->referenceFor($room) : null,
-            'notifications' => array_values($room->toArray()['notifications']),
+            'notifications' => $room->notifications,
             'startedAt' => $room->startedAt === null ? null : gmdate('c', $room->startedAt),
             'players' => array_map(static fn (Player $player): array => [
                 'id' => $player->id,

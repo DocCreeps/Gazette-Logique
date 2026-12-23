@@ -151,6 +151,15 @@ export function shareMethods({ gameLabel, isBinairo = false }) {
             return this.completed ? challengeOutcome(this.currentResult(), this.challenge) : null;
         },
 
+        // Template-friendly accessors: Alpine's CSP build does not support optional chaining.
+        challengeBeaten() {
+            return this.challengeResult()?.beaten === true;
+        },
+
+        challengeResultText() {
+            return this.challengeResult()?.text ?? '';
+        },
+
         challengeRanking() {
             if (!this.challenge) return [];
 

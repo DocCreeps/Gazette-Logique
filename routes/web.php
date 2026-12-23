@@ -15,6 +15,8 @@ Route::get('/binairo', BinairoGame::class)->name('binairo.game');
 Route::get('/binairo/grille/{ref}', BinairoGame::class)->name('binairo.grid');
 Route::view('/binairo/du-jour', 'daily.binairo')->name('binairo.daily');
 Route::view('/statistiques', 'stats.index')->name('stats');
+Route::view('/mentions-legales', 'legal.mentions')->name('legal.mentions');
+Route::view('/confidentialite', 'legal.privacy')->name('legal.privacy');
 Route::get('/solveur', Hub::class)->name('solver');
 Route::redirect('/sudoku/solveur', '/solveur');
 

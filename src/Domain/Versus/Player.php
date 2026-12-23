@@ -11,7 +11,7 @@ namespace Domain\Versus;
  * @phpstan-type PlayerData array{
  *     id: string,
  *     token_hash: string,
- *     origin_id: string|null,
+ *     origin_id?: string|null,
  *     nickname: string,
  *     is_host: bool,
  *     is_ready: bool,
@@ -21,7 +21,7 @@ namespace Domain\Versus;
  *     hints_used: int,
  *     elapsed_seconds: int,
  *     completed_at: int|null,
- *     last_seen_at: int
+ *     last_seen_at?: int
  * }
  */
 final class Player

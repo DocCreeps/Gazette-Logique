@@ -15,24 +15,24 @@ use Domain\Shared\ValueObjects\GameMode;
  * @phpstan-type RoomNotification array{id: string, type: string, message: string}
  * @phpstan-type RoomData array{
  *     code: string,
- *     mode: string,
- *     size: int|null,
- *     size_label: string|null,
+ *     mode?: string,
+ *     size?: int|null,
+ *     size_label?: string|null,
  *     visibility: string,
  *     difficulty: string,
  *     max_players: int,
  *     allow_hints: bool,
- *     hint_delay_seconds: int,
- *     helpers: array<string, bool>,
+ *     hint_delay_seconds?: int,
+ *     helpers?: array<string, bool>,
  *     status: string,
- *     notifications: list<RoomNotification>,
+ *     notifications?: array<int, RoomNotification>,
  *     puzzle: string,
  *     solution: string,
- *     number: int|null,
- *     started_at: int|null,
- *     rematch_code: string|null,
+ *     number?: int|null,
+ *     started_at?: int|null,
+ *     rematch_code?: string|null,
  *     created_at: int,
- *     updated_at: int,
+ *     updated_at?: int,
  *     players: array<string, PlayerData>,
  *     revision?: int
  * }
@@ -55,7 +55,7 @@ final class Room
     private array $players = [];
 
     /** @var list<RoomNotification> */
-    private array $notifications = [];
+    public private(set) array $notifications = [];
 
     private function __construct(
         public readonly string $code,

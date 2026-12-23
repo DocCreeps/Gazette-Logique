@@ -2,6 +2,12 @@
 
 return [
 
+    // Site de l'auteur, lié depuis le pied de page.
+    'author_url' => env('GAZETTE_AUTHOR_URL'),
+
+    // Adresse affichée sur la page de confidentialité.
+    'contact_email' => env('GAZETTE_CONTACT_EMAIL'),
+
     'name' => 'La Gazette Logique',
 
     /*
@@ -31,6 +37,14 @@ return [
     | port; list the WebSocket origin here when it uses another host or port. Invalid entries are ignored.
     */
     'csp_connect_origins' => env('CSP_CONNECT_ORIGINS'),
+
+    // Public WebSocket endpoint. A reverse proxy may expose a different host or port to browsers.
+    'reverb_client' => [
+        'key' => env('VITE_REVERB_APP_KEY', env('REVERB_APP_KEY')),
+        'host' => env('VITE_REVERB_HOST', env('REVERB_HOST')),
+        'port' => (int) env('VITE_REVERB_PORT', env('REVERB_PORT', 443)),
+        'scheme' => env('VITE_REVERB_SCHEME', env('REVERB_SCHEME', 'https')),
+    ],
 
     /*
     | Days a generated numbered Binairo grid stays cached. Generation is deterministic, so an expired grid is simply

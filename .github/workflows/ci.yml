@@ -1,51 +1,223 @@
-name: CI
+name: CI et déploiement Gazette Logique
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gazette-logique-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SSH_USER: ${{ secrets.SSH_USER }}
+  APP_DIR: ${{ vars.APP_DIR }}
+  APP_URL: ${{ vars.APP_URL }}
 
 jobs:
-  php:
+  ci-and-deploy:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: shivammathur/setup-php@v2
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+
+      - name: Installer PHP 8.5 et les extensions
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: mbstring, pdo_sqlite, intl, bcmath
-          coverage: none
+          extensions: bcmath, curl, dom, fileinfo, intl, mbstring, xml, zip
 
-      - uses: actions/setup-node@v4
+      - name: Valider Composer
+        run: composer validate --strict
+
+      - name: Installer les dépendances PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: '24'
           cache: npm
 
-      - uses: actions/cache@v4
-        with:
-          path: ~/.composer/cache
-          key: composer-${{ hashFiles('composer.lock') }}
+      - name: Compiler les assets
+        run: |
+          npm ci
+          npm run build
 
-      - run: composer install --no-interaction --no-progress --prefer-dist
-      - run: cp .env.example .env && php artisan key:generate
-      - run: npm ci && npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: vendor/bin/pint --test
-      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
-      - run: composer audit
-      - run: npm audit --omit=dev
-      - run: vendor/bin/pest tests/Unit tests/Arch --compact
-      - run: vendor/bin/pest tests/Feature --compact
-      - run: npm run test:e2e
+      - name: Préparer les tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          npx playwright install --with-deps chromium
 
-  js:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test:js
+      - name: Vérifier le style et l'analyse statique
+        run: |
+          composer lint
+          composer analyse
+
+      - name: Tests PHP et JavaScript
+        run: |
+          php -d memory_limit=512M vendor/bin/pest tests/Unit tests/Arch --compact
+          php -d memory_limit=512M vendor/bin/pest tests/Feature --compact
+          npm run test:js
+
+      - name: Tests navigateur
+        run: npm run test:e2e
+
+      - name: Tests Versus avec Reverb
+        env:
+          E2E_REVERB: '1'
+        run: npm run test:e2e -- versus.spec.js
+
+      - name: Garder uniquement les dépendances PHP de production
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
+      - name: Préparer la clé SSH
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          : "${SSH_PRIVATE_KEY:?Définis le secret SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Définis le secret SSH_KNOWN_HOSTS}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/gazette
+          chmod 600 ~/.ssh/gazette
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Synchroniser les fichiers
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          : "${SSH_HOST:?Définis le secret SSH_HOST}"
+          : "${SSH_USER:?Définis le secret SSH_USER}"
+          : "${APP_DIR:?Définis la variable APP_DIR}"
+          : "${APP_URL:?Définis la variable APP_URL}"
+          SSH_OPTIONS="-i $HOME/.ssh/gazette -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o LogLevel=ERROR"
+
+          ssh $SSH_OPTIONS "$SSH_USER@$SSH_HOST" "mkdir -p '$APP_DIR' && test -w '$APP_DIR'"
+
+          rsync -az --delete \
+            --exclude='/.git/' \
+            --exclude='/.github/' \
+            --exclude='/.env' \
+            --exclude='/node_modules/***' \
+            --exclude='/tests/***' \
+            --exclude='/phpunit.xml' \
+            --exclude='/storage/***' \
+            --exclude='/public/hot' \
+            --exclude='/test-results/***' \
+            --exclude='/playwright-report/***' \
+            --exclude='/phpstan.neon' \
+            --exclude='/current' \
+            --exclude='/current/***' \
+            --exclude='/releases/***' \
+            --exclude='/shared/***' \
+            -e "ssh $SSH_OPTIONS" \
+            ./ "$SSH_USER@$SSH_HOST:$APP_DIR/"
+
+      - name: Déployer, optimiser et vérifier
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          : "${SSH_HOST:?Définis le secret SSH_HOST}"
+          : "${SSH_USER:?Définis le secret SSH_USER}"
+          : "${APP_DIR:?Définis la variable APP_DIR}"
+          : "${APP_URL:?Définis la variable APP_URL}"
+          SSH_OPTIONS="-i $HOME/.ssh/gazette -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o LogLevel=ERROR"
+
+          ssh $SSH_OPTIONS "$SSH_USER@$SSH_HOST" "APP_DIR='$APP_DIR' APP_URL='$APP_URL' bash -s" <<'REMOTE'
+          set -euo pipefail
+          umask 002
+          cd "$APP_DIR"
+
+          if [ ! -f .env ]; then
+            echo "Le fichier $APP_DIR/.env est absent. Crée-le, puis relance." >&2
+            exit 1
+          fi
+
+          for REQUIRED in \
+            "APP_ENV=production" \
+            "APP_DEBUG=false" \
+            "APP_URL=$APP_URL"; do
+            grep -Fqx "$REQUIRED" .env || {
+              echo "Configuration de production manquante ou incorrecte : $REQUIRED" >&2
+              exit 1
+            }
+          done
+          grep -Eq '^APP_KEY=base64:.{40,}$' .env || {
+            echo "APP_KEY doit être générée avant le déploiement." >&2
+            exit 1
+          }
+
+          if [ -L .env ]; then
+            echo "Le .env doit être un fichier local à l'application, pas un lien symbolique." >&2
+            exit 1
+          fi
+          for PATH_TO_CHECK in storage storage/app/public storage/app/private storage/logs; do
+            if [ -L "$PATH_TO_CHECK" ]; then
+              echo "$APP_DIR/$PATH_TO_CHECK est encore un lien symbolique. Restaure le dossier storage classique avant de déployer." >&2
+              exit 1
+            fi
+          done
+
+          mkdir -p storage/app/public storage/app/private storage/logs \
+            storage/framework/cache/data storage/framework/sessions \
+            storage/framework/views bootstrap/cache
+
+          for CODE_DIR in app bootstrap config lang public resources routes src vendor; do
+            if [ -d "$CODE_DIR" ]; then
+              chgrp -R www-data "$CODE_DIR"
+              chmod -R g+rX "$CODE_DIR"
+            fi
+          done
+          chmod g+r artisan
+          chgrp www-data .env
+          chmod 640 .env
+          # Only adjust files owned by this SSH user; chgrp/chmod on www-data files fails with EPERM.
+          DEPLOY_USER="$(id -un)"
+          find storage bootstrap/cache -xdev -user "$DEPLOY_USER" ! -group www-data -exec chgrp www-data {} +
+          find storage bootstrap/cache -xdev -user "$DEPLOY_USER" -exec chmod g+rwX {} +
+          find storage bootstrap/cache -xdev -type d -user "$DEPLOY_USER" -exec chmod g+s {} +
+
+          php -r 'if (PHP_VERSION_ID < 80500) { fwrite(STDERR, "PHP 8.5+ est requis\n"); exit(1); }'
+          # Le cache est conservé : il contient les salons Versus en cours.
+          php artisan optimize:clear --except=cache
+          php artisan optimize
+          php artisan gazette:check --production
+
+          DOMAIN="${APP_URL#https://}"
+          READY=0
+          for ATTEMPT in $(seq 1 10); do
+            HTTP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 8 \
+              --resolve "${DOMAIN}:443:127.0.0.1" "${APP_URL}/" || true)"
+            if [[ "$HTTP_STATUS" =~ ^[23][0-9][0-9]$ ]]; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "Le health check HTTPS a échoué ; le déploiement n'est pas validé." >&2
+            exit 1
+          fi
+
+          if ! grep -R -Eq "^[[:space:]]*DocumentRoot[[:space:]]+$APP_DIR/public([[:space:]]|\$)" /etc/apache2/sites-enabled 2>/dev/null; then
+            echo "Le vhost Apache ne semble pas pointer vers $APP_DIR/public ; le déploiement est interrompu." >&2
+            exit 1
+          fi
+
+          php artisan reverb:restart
+          REMOTE

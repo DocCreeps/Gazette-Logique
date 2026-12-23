@@ -1,4 +1,5 @@
 import { binairoGameComponent, binairoSolverComponent } from './binairo';
+import { withJsonConfig } from './csp';
 import { dailyChallengeCards } from './daily-challenges';
 import { gameSessions } from './game-sessions';
 import { gameStatistics } from './game-statistics';
@@ -6,9 +7,9 @@ import { sudokuGameComponent, sudokuSolverComponent } from './sudoku';
 
 const registerAlpineComponents = () => {
     if (!window.Alpine) return;
-    window.Alpine.data('sudokuGame', sudokuGameComponent);
+    window.Alpine.data('sudokuGame', withJsonConfig(sudokuGameComponent));
     window.Alpine.data('sudokuSolver', sudokuSolverComponent);
-    window.Alpine.data('binairoGame', binairoGameComponent);
+    window.Alpine.data('binairoGame', withJsonConfig(binairoGameComponent));
     window.Alpine.data('binairoSolver', binairoSolverComponent);
     window.Alpine.data('dailyChallengeCards', dailyChallengeCards);
     window.Alpine.data('gameSessions', gameSessions);
@@ -58,11 +59,3 @@ document.addEventListener('click', async (event) => {
 if (window.Alpine) {
     registerAlpineComponents();
 }
-
-/**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allow your team to quickly build robust real-time web applications.
- */
-
-import './echo';

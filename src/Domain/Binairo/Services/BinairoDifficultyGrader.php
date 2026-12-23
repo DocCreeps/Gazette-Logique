@@ -7,6 +7,7 @@ namespace Domain\Binairo\Services;
 use Domain\Binairo\ValueObjects\BinairoDifficultyReport;
 use Domain\Binairo\ValueObjects\BinairoGrid;
 use Domain\Binairo\ValueObjects\BinairoSize;
+use Domain\Shared\Exceptions\GenerationTimedOut;
 use Domain\Shared\ValueObjects\Difficulty;
 
 /**
@@ -32,8 +33,9 @@ final class BinairoDifficultyGrader
         return ! in_array(BinairoGrid::EMPTY, $cells, true);
     }
 
-    public function grade(BinairoGrid $grid): BinairoDifficultyReport
+    public function grade(BinairoGrid $grid, ?float $deadline = null): BinairoDifficultyReport
     {
+        GenerationTimedOut::check($deadline);
         $cluesCount = $grid->filledCount();
 
         if ($this->rules->hasConflicts($grid)) {
@@ -65,7 +67,7 @@ final class BinairoDifficultyGrader
         // Tier 2: Basic + Uniqueness + 1-step line contradiction lookahead (still deterministic, no full branching)
         $intermediateCells = $grid->toFlatArray();
         $lookaheadSteps = 0;
-        $intermediateSolved = $this->solveWithLookahead($intermediateCells, $grid->size, $lookaheadSteps);
+        $intermediateSolved = $this->solveWithLookahead($intermediateCells, $grid->size, $lookaheadSteps, $deadline);
 
         if ($intermediateSolved) {
             $total = $grid->size->totalCells();
@@ -85,7 +87,7 @@ final class BinairoDifficultyGrader
         }
 
         // Tier 3/4: Count search branches needed beyond Tier 1+Uniqueness propagation
-        $backtracks = $this->countBranchesNeeded($grid);
+        $backtracks = $this->countBranchesNeeded($grid, $deadline);
         $difficulty = $backtracks >= 2 ? Difficulty::Expert : Difficulty::Hard;
 
         return new BinairoDifficultyReport(
@@ -101,7 +103,7 @@ final class BinairoDifficultyGrader
     /**
      * Propagates ONLY basic triplet prevention and line quota completion (Tier 1).
      *
-     * @param  list<int>  $cells
+     * @param  array<int, int>  $cells
      */
     private function propagateBasic(array &$cells, BinairoSize $size): bool
     {
@@ -179,7 +181,7 @@ final class BinairoDifficultyGrader
      *
      * @param  list<int>  $cells
      */
-    private function solveWithLookahead(array &$cells, BinairoSize $size, int &$lookaheadSteps): bool
+    private function solveWithLookahead(array $cells, BinairoSize $size, int &$lookaheadSteps, ?float $deadline): bool
     {
         $total = $size->totalCells();
 
@@ -199,6 +201,7 @@ final class BinairoDifficultyGrader
                     continue;
                 }
 
+                GenerationTimedOut::check($deadline);
                 $test0 = $cells;
                 $test0[$idx] = 0;
                 $ok0 = $this->propagateBasicAndUniqueness($test0, $size);
@@ -225,7 +228,7 @@ final class BinairoDifficultyGrader
     }
 
     /**
-     * @param  list<int>  $cells
+     * @param  array<int, int>  $cells
      */
     private function propagateBasicAndUniqueness(array &$cells, BinairoSize $size): bool
     {
@@ -300,11 +303,11 @@ final class BinairoDifficultyGrader
         return true;
     }
 
-    private function countBranchesNeeded(BinairoGrid $grid): int
+    private function countBranchesNeeded(BinairoGrid $grid, ?float $deadline): int
     {
         $cells = $grid->toFlatArray();
         $branches = 0;
-        $this->searchCount($cells, $grid->size, $branches);
+        $this->searchCount($cells, $grid->size, $branches, $deadline);
 
         return $branches;
     }
@@ -312,8 +315,9 @@ final class BinairoDifficultyGrader
     /**
      * @param  list<int>  $cells
      */
-    private function searchCount(array $cells, BinairoSize $size, int &$branches): bool
+    private function searchCount(array $cells, BinairoSize $size, int &$branches, ?float $deadline): bool
     {
+        GenerationTimedOut::check($deadline);
         if (! $this->propagateBasicAndUniqueness($cells, $size)) {
             return false;
         }
@@ -344,7 +348,7 @@ final class BinairoDifficultyGrader
         foreach ([0, 1] as $digit) {
             $next = $cells;
             $next[$bestIdx] = $digit;
-            if ($this->searchCount($next, $size, $branches)) {
+            if ($this->searchCount($next, $size, $branches, $deadline)) {
                 return true;
             }
         }
@@ -353,7 +357,7 @@ final class BinairoDifficultyGrader
     }
 
     /**
-     * @param  list<int>  $cells
+     * @param  array<int, int>  $cells
      */
     private function hasLineTriplet(array $cells, int $line, int $n, bool $isRow): bool
     {

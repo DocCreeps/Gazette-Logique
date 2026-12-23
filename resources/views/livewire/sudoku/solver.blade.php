@@ -37,8 +37,8 @@
                         :class="{
                             'border-r-2 border-r-stone-900': ((index - 1) % 9 === 2 || (index - 1) % 9 === 5),
                             'border-r border-r-stone-300': ((index - 1) % 9 !== 2 && (index - 1) % 9 !== 5 && (index - 1) % 9 !== 8),
-                            'border-b-2 border-b-stone-900': (Math.floor((index - 1) / 9) === 2 || Math.floor((index - 1) / 9) === 5),
-                            'border-b border-b-stone-300': (Math.floor((index - 1) / 9) !== 2 && Math.floor((index - 1) / 9) !== 5 && Math.floor((index - 1) / 9) !== 8),
+                            'border-b-2 border-b-stone-900': (gridRow(index) === 2 || gridRow(index) === 5),
+                            'border-b border-b-stone-300': (gridRow(index) !== 2 && gridRow(index) !== 5 && gridRow(index) !== 8),
                             'bg-amber-100/90 ring-2 ring-inset ring-stone-900': selectedIndex === (index - 1),
                             'bg-red-100/85': conflicts().has(index - 1) && selectedIndex !== (index - 1),
                             'bg-amber-200/80 ring-2 ring-inset ring-amber-700': isHintTarget(index - 1),

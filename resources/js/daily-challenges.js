@@ -40,6 +40,13 @@ export function dailyChallengeCards(date) {
             window.removeEventListener('storage', this.storageListener);
         },
 
+        // A finished daily grid is not a link any more (an if-statement cannot be written in a CSP-build template).
+        guardCompleted(mode, event) {
+            if (!this.completed[mode]) return;
+            event.preventDefault();
+            event.stopPropagation();
+        },
+
         refresh() {
             for (const mode of DAILY_MODES) {
                 try {

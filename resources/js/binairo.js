@@ -92,6 +92,27 @@ export function binairoGameComponent(initialConfig) {
             return this.lineStats(false, this.selectedIndex % this.size);
         },
 
+        // Alpine's CSP build evaluates neither `?.` nor Math / template literals in templates: the views call these instead.
+        statsLabel(stats) {
+            return stats ? `0:${stats.zeros}/${stats.half} · 1:${stats.ones}/${stats.half}` : '';
+        },
+
+        selectedRowStatsLabel() {
+            return this.statsLabel(this.selectedRowStats());
+        },
+
+        selectedColStatsLabel() {
+            return this.statsLabel(this.selectedColStats());
+        },
+
+        numberLabel() {
+            return `#${this.number}`;
+        },
+
+        gridRow(index) {
+            return Math.floor((index - 1) / this.size);
+        },
+
         inputDigit(digit) {
             if (!this.canEditGrid() || this.paused || this.completed || this.selectedIndex === null) return;
             const idx = this.selectedIndex;

@@ -62,7 +62,7 @@ final readonly class SudokuGrid
     }
 
     /**
-     * @param  array<int, array<int, int>>  $rows
+     * @param  array<array-key, mixed>  $rows
      */
     public static function fromArray(array $rows): self
     {

@@ -16,6 +16,12 @@ test('host and guest start a Versus room with the enforced CSP', async ({ browse
         contexts.push(hostContext);
         const host = await hostContext.newPage();
         watchBrowserErrors(host);
+        const updates = [];
+        host.on('websocket', (socket) => {
+            socket.on('framereceived', ({ payload }) => {
+                if (typeof payload === 'string' && payload.includes('versus.room.updated')) updates.push(payload);
+            });
+        });
 
         const lobbyResponse = await host.goto('/versus');
         expect(lobbyResponse?.status()).toBe(200);
@@ -57,9 +63,16 @@ test('host and guest start a Versus room with the enforced CSP', async ({ browse
         await expect(startButton).toBeEnabled();
         await startButton.click();
         await expect(host.locator('[data-versus-room-status]')).toHaveText('En cours');
+        if (process.env.E2E_REVERB === '1') {
+            await expect(host.getByText('Temps réel', { exact: true })).toBeVisible();
+            await expect.poll(() => updates.length).toBeGreaterThan(0);
+        } else {
+            await expect(host.getByText('Synchronisation', { exact: true })).toBeVisible();
+        }
         const leaderboard = host.locator('[data-versus-leaderboard]');
         await expect(leaderboard.locator('[data-versus-player]')).toHaveCount(3);
-        await expect(leaderboard.locator('[data-player-self]')).toHaveText('Vous');
+        await expect(leaderboard.locator('[data-player-self]:visible')).toHaveText(['Vous']);
+        await expect(leaderboard.locator('[data-versus-player]').filter({ hasText: 'Hote' }).locator('[data-player-self]')).toBeVisible();
         await expect(leaderboard.locator('[data-versus-player]').first().getByText(/complété/i)).toHaveCount(1);
         await expect(leaderboard.locator('[data-versus-player]').first().getByText(/erreur/i)).toHaveCount(1);
         expect(browserErrors).toEqual([]);

@@ -11,9 +11,11 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600, 700],
+                    optimizedFallbacks: false,
                 }),
                 bunny('Lora', {
                     weights: [500, 600, 700],
+                    optimizedFallbacks: false,
                 }),
             ],
         }),

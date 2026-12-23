@@ -6,7 +6,7 @@
             <p class="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-stone-600">Les résultats des grilles terminées seront enregistrés dans ce navigateur. Les parties commencées avant l’activation de l’historique ne sont pas incluses.</p>
             <div class="mt-5 flex flex-wrap justify-center gap-2">
                 <a href="{{ route('sudoku.game') }}" wire:navigate class="border border-stone-900 bg-stone-900 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-stone-800">Jouer au Sudoku</a>
-                <a href="{{ route('binairo.game') }}" wire:navigate class="border border-stone-500 bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-stone-800 hover:border-stone-900">Jouer au Binario</a>
+                <a href="{{ route('binairo.game') }}" wire:navigate class="border border-stone-500 bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-stone-800 hover:border-stone-900">Jouer au Binairo</a>
             </div>
         </section>
     </div>

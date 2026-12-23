@@ -12,9 +12,9 @@
             </div>
 
             <div x-show="helpers.showLineBalances && selectedRowStats() !== null" class="hidden items-center gap-2 text-xs text-stone-600 sm:flex">
-                <span>Ligne <strong class="text-stone-900" x-text="'0:' + selectedRowStats()?.zeros + '/' + selectedRowStats()?.half + ' · 1:' + selectedRowStats()?.ones + '/' + selectedRowStats()?.half"></strong></span>
+                <span>Ligne <strong class="text-stone-900" x-text="selectedRowStatsLabel()"></strong></span>
                 <span class="text-stone-300">|</span>
-                <span>Col <strong class="text-stone-900" x-text="'0:' + selectedColStats()?.zeros + '/' + selectedColStats()?.half + ' · 1:' + selectedColStats()?.ones + '/' + selectedColStats()?.half"></strong></span>
+                <span>Col <strong class="text-stone-900" x-text="selectedColStatsLabel()"></strong></span>
             </div>
         </div>
 
@@ -62,7 +62,7 @@
             class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[#fcf9f2]/95 p-3 text-center sm:p-5"
         >
             @if ($challenge)
-                <x-challenge-result :challenge="$challenge" game-label="Binario {{ $sizeLabel }}" />
+                <x-challenge-result :challenge="$challenge" game-label="Binairo {{ $sizeLabel }}" />
             @else
                 <section class="w-full max-w-sm">
                     <span class="border border-emerald-800 bg-emerald-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-900">Grille complétée</span>

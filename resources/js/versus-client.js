@@ -28,7 +28,7 @@ export function versusClientState(initialConfig) {
         versusSyncRunning: false,
         versusSyncError: '',
         versusPollHandle: null,
-        versusChannel: null,
+        disconnectRoom: null,
         versusListeners: null,
         versusRevision: initialConfig.versus?.initialState?.revision ?? 0,
         // Cells the server found wrong for this player ({ index, value }): the solution itself never reaches the browser.
@@ -46,12 +46,7 @@ export function versusClientMethods() {
                 .filter(Boolean);
             this.applyVersusState(this.versus.initialState);
 
-            if (window.Echo) {
-                this.versusChannel = window.Echo.channel(`versus.${this.versus.code}`)
-                    .listen('.versus.room.updated', (event) => this.applyVersusState(event.state))
-                    .subscribed(() => { this.versusConnected = true; })
-                    .error(() => { this.versusConnected = false; });
-            }
+            if (this.versus.reverb?.key) this.connectVersus();
 
             // Coming back online or to the foreground: resynchronise immediately instead of waiting for the next poll.
             this.versusListeners = {
@@ -64,6 +59,22 @@ export function versusClientMethods() {
             this.scheduleVersusPoll(1000);
         },
 
+        async connectVersus() {
+            try {
+                const { connectRoom } = await import('./echo.js');
+                if (this.versusDestroyed) return;
+                this.disconnectRoom = connectRoom(
+                    this.versus.reverb,
+                    this.versus.code,
+                    (state) => { if (!this.versusDestroyed) this.applyVersusState(state); },
+                    (connected) => { this.versusConnected = connected; },
+                );
+            } catch {
+                // Polling continues when the WebSocket client cannot be loaded or initialized.
+                this.versusConnected = false;
+            }
+        },
+
         destroyVersus() {
             this.versusDestroyed = true;
             clearTimeout(this.versusPollHandle);
@@ -73,7 +84,8 @@ export function versusClientMethods() {
                 document.removeEventListener('visibilitychange', this.versusListeners.visible);
                 this.versusListeners = null;
             }
-            if (this.versus && window.Echo) window.Echo.leave(`versus.${this.versus.code}`);
+            this.disconnectRoom?.();
+            this.disconnectRoom = null;
         },
 
         scheduleVersusPoll(delay) {

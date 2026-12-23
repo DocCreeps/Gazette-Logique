@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Domain\Sudoku\Services;
 
 use Domain\Shared\Exceptions\SolverBudgetExceeded;
-use Domain\Shared\Random\Randomizer;
-use Domain\Shared\Random\SecureRandomizer;
 use Domain\Sudoku\ValueObjects\SolveResult;
 use Domain\Sudoku\ValueObjects\SolveStatus;
 use Domain\Sudoku\ValueObjects\SudokuGrid;
@@ -34,8 +32,6 @@ final class SudokuSolver
     private int $budget = 0;
 
     private ?float $deadline = null;
-
-    private ?Randomizer $rng = null;
 
     public function __construct(
         private readonly SudokuRules $rules = new SudokuRules,
@@ -71,7 +67,7 @@ final class SudokuSolver
         $this->deadline = $deadline;
 
         try {
-            $this->search($cells, $rowMask, $colMask, $boxMask, 2, false, $count, $firstSolution);
+            $this->search($cells, $rowMask, $colMask, $boxMask, 2, $count, $firstSolution);
         } catch (SolverBudgetExceeded) {
             return new SolveResult(SolveStatus::TooComplex, null, 0);
         }
@@ -89,37 +85,6 @@ final class SudokuSolver
     public function hasUniqueSolution(SudokuGrid $grid): bool
     {
         return $this->solve($grid)->status === SolveStatus::Unique;
-    }
-
-    /**
-     * Generates a randomized valid solution from a partial or empty grid.
-     */
-    public function solveRandom(SudokuGrid $grid, ?Randomizer $rng = null): ?SudokuGrid
-    {
-        if ($this->rules->hasConflicts($grid)) {
-            return null;
-        }
-
-        $state = $this->initState($grid);
-        if ($state === null) {
-            return null;
-        }
-
-        [$cells, $rowMask, $colMask, $boxMask] = $state;
-        $firstSolution = null;
-        $count = 0;
-
-        $this->budget = PHP_INT_MAX;
-        $this->deadline = null;
-        $this->rng = $rng ?? new SecureRandomizer;
-
-        try {
-            $this->search($cells, $rowMask, $colMask, $boxMask, 1, true, $count, $firstSolution);
-        } finally {
-            $this->rng = null;
-        }
-
-        return $firstSolution !== null ? $this->cellsToGrid($firstSolution) : null;
     }
 
     /**
@@ -168,7 +133,6 @@ final class SudokuSolver
         array $colMask,
         array $boxMask,
         int $limit,
-        bool $randomize,
         int &$count,
         ?array &$firstSolution,
     ): void {
@@ -228,9 +192,6 @@ final class SudokuSolver
         }
 
         $digits = $this->maskToDigits($bestMask);
-        if ($randomize) {
-            $digits = ($this->rng ?? new SecureRandomizer)->shuffle($digits);
-        }
 
         $r = intdiv($bestIdx, 9);
         $c = $bestIdx % 9;
@@ -243,7 +204,7 @@ final class SudokuSolver
             $colMask[$c] |= $bit;
             $boxMask[$b] |= $bit;
 
-            $this->search($cells, $rowMask, $colMask, $boxMask, $limit, $randomize, $count, $firstSolution);
+            $this->search($cells, $rowMask, $colMask, $boxMask, $limit, $count, $firstSolution);
 
             if ($count >= $limit) {
                 return;
