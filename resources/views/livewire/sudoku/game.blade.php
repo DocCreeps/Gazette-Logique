@@ -19,7 +19,7 @@
     x-on:sudoku-game-loaded.window="loadGameData($event.detail)"
     x-on:sudoku-hint-received.window="applyHint($event.detail)"
     x-on:keydown.window="handleKeydown($event)"
-    class="space-y-5"
+    class="gz-game space-y-5"
 >
     {{-- En-tête éditorial & choix de difficulté --}}
     @include('livewire.sudoku.partials.header')

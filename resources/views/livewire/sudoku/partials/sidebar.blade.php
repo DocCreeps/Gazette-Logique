@@ -117,7 +117,7 @@
                     Vider les notes
                 </button>
             </div>
-            <span class="text-[11px] text-stone-500">Clic droit sur un chiffre = saisie en série</span>
+            <span class="gz-mouse-only text-[11px] text-stone-500">Clic droit sur un chiffre = saisie en série</span>
         </div>
     </div>
 

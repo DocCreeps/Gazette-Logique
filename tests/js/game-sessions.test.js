@@ -5,6 +5,7 @@ import {
     getGameSessions,
     gameSessions as gameSessionsComponent,
     removeGameSession,
+    gameSessions,
     requestGameSessionResume,
     saveGameSession,
     takeGameSessionResumeRequest,
@@ -183,6 +184,66 @@ for (const [mode, makeGame, size, empty, changed] of [
 
         assert.equal(getGameSessions().find(({ id }) => id === oldId).status, 'abandoned');
         assert.equal(getGameSessions().find(({ id }) => id === game.statsGameId).status, 'active');
+        assert.equal(getGameSessions().length, 2, 'starting a new grid keeps the previous grid available');
         game.destroy();
     });
 }
+
+test('a grid deleted by the player is counted as abandoned', (t) => {
+    const values = new Map([['gazette:game-sessions:v1', JSON.stringify([{
+        id: 'solo:sudoku:9', mode: 'sudoku', status: 'parked', route: '/sudoku', puzzle: '0'.repeat(81),
+        solution: '1'.repeat(81), cells: '0'.repeat(81), elapsedSeconds: 1, mistakes: 0, hintsUsed: 0,
+    }, {
+        id: 'solo:sudoku:10', mode: 'sudoku', status: 'active', route: '/sudoku', puzzle: '0'.repeat(81),
+        solution: '1'.repeat(81), cells: '2'.repeat(81), elapsedSeconds: 5, mistakes: 0, hintsUsed: 0,
+    }])]]);
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) },
+    });
+    t.after(() => (previous ? Object.defineProperty(globalThis, 'localStorage', previous) : delete globalThis.localStorage));
+
+    const component = gameSessions();
+    component.refresh();
+    component.askRemove(component.sessions.find(({ id }) => id === 'solo:sudoku:9'), null);
+    assert.equal(component.confirmingId, 'solo:sudoku:9');
+    assert.equal(component.pendingModeLabel(), 'Sudoku');
+    component.removePending();
+
+    assert.deepEqual(component.sessions.map(({ id }) => id), ['solo:sudoku:10']);
+    assert.equal(component.statusCount('abandoned'), 1);
+    assert.equal(component.notice, 'Grille supprimée et ajoutée aux grilles abandonnées.');
+    component.dismissNotice();
+    assert.equal(component.notice, '');
+});
+
+test('a grid is kept when its abandoned count cannot be saved', (t) => {
+    const values = new Map([['gazette:game-sessions:v1', JSON.stringify([{
+        id: 'solo:sudoku:11', mode: 'sudoku', status: 'parked', route: '/sudoku', puzzle: '0'.repeat(81),
+        solution: '1'.repeat(81), cells: '0'.repeat(81), elapsedSeconds: 1, mistakes: 0, hintsUsed: 0,
+    }])]]);
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => {
+                if (key === 'gazette:game-sessions:discarded') throw new Error('Storage unavailable');
+                values.set(key, value);
+            },
+            removeItem: (key) => values.delete(key),
+        },
+    });
+    t.after(() => (previous ? Object.defineProperty(globalThis, 'localStorage', previous) : delete globalThis.localStorage));
+
+    const component = gameSessions();
+    component.refresh();
+    component.askRemove(component.sessions[0], null);
+    component.removePending();
+
+    assert.equal(component.sessions.length, 1);
+    assert.equal(component.statusCount('abandoned'), 0);
+    assert.equal(component.noticeType, 'error');
+    component.dismissNotice();
+});

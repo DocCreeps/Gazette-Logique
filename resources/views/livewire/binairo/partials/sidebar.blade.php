@@ -60,7 +60,7 @@
     {{-- Pavé 0 / 1 --}}
     <div class="border border-stone-400 bg-[#fcf9f2] p-4 space-y-3">
         <div class="flex items-center justify-between text-xs text-stone-600">
-            <span>Encre bleue : choisissez 0 ou 1 (clic droit pour verrouiller)</span>
+            <span>Encre bleue : choisissez 0 ou 1<span class="gz-mouse-only"> (clic droit pour verrouiller)</span></span>
             <span x-show="lockedDigit !== null" class="font-bold text-blue-800" x-text="'Verrouillé : ' + lockedDigit"></span>
         </div>
 
@@ -88,7 +88,7 @@
             >
                 Recommencer la grille
             </button>
-            <span class="text-[11px] text-stone-500">Clic droit sur 0 ou 1 = saisie en série</span>
+            <span class="gz-mouse-only text-[11px] text-stone-500">Clic droit sur 0 ou 1 = saisie en série</span>
         </div>
     </div>
 

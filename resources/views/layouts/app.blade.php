@@ -13,24 +13,24 @@
     <header class="border-b-2 border-stone-950 bg-[#fbf8f0]">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
             {{-- Bandeau supérieur façon presse --}}
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-stone-300 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-600">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-stone-300 gz-dateline py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-600">
                 <span>Le cahier des jeux</span>
                 <span>{{ now()->locale('fr')->translatedFormat('l j F Y') }}</span>
                 <span class="hidden sm:inline">Sudoku · Binairo · Défis</span>
             </div>
 
             {{-- Titre du journal + navigation --}}
-            <div class="flex flex-col items-center justify-between gap-4 py-5 md:flex-row md:gap-8">
+            <div class="flex flex-col items-center justify-between gz-masthead gap-4 py-5 md:flex-row md:gap-8">
                 <a href="{{ route('home') }}" wire:navigate class="group text-center md:text-left">
                     <span class="block font-serif text-3xl font-bold leading-none tracking-[-0.04em] text-stone-950 sm:text-4xl">
                         La Gazette Logique
                     </span>
-                    <span class="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-600">
+                    <span class="gz-tagline mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-600">
                         Des jeux de logique, à votre rythme
                     </span>
                 </a>
 
-                <nav aria-label="Navigation principale" class="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 border-y border-stone-300 py-1 md:border-0 md:py-0">
+                <nav aria-label="Navigation principale" class="gz-nav flex flex-wrap items-center justify-center gap-x-1 gap-y-1 border-y border-stone-300 py-1 md:border-0 md:py-0">
                     <a
                         href="{{ route('sudoku.game') }}"
                         wire:navigate

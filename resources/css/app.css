@@ -14,3 +14,30 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Mise en page dédiée aux téléphones */
+@media (max-width: 639px) {
+    .gz-dateline, .gz-tagline { display: none; }
+    .gz-masthead { padding-block: 0.75rem; }
+    .gz-nav {
+        position: fixed; inset: auto 0 0 0; z-index: 40;
+        flex-wrap: nowrap; justify-content: space-around; gap: 0;
+        border-top: 2px solid #0c0a09; background: #fbf8f0;
+        padding: 0 0 env(safe-area-inset-bottom);
+    }
+    .gz-nav a { flex: 1; min-height: 3.25rem; display: flex; align-items: center; justify-content: center; padding-inline: 0; font-size: 10px; letter-spacing: 0.04em; }
+    body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+    main { padding: 0.75rem !important; }
+    main > div { min-width: 0; }
+    .gz-game-header { padding: 0.75rem !important; gap: 0.5rem !important; }
+    .gz-game-header p, .gz-hide-mobile { display: none; }
+    .gz-game { display: flex; flex-direction: column; gap: 0.75rem; }
+    .gz-game > * { margin: 0 !important; }
+    .gz-game > .grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+    /* La grille d'abord : son numéro et le lien de partage passent en bas de page. */
+    .gz-number-bar { order: 10; }
+}
+
+@media (hover: none) {
+    .gz-mouse-only { display: none; }
+}

@@ -21,7 +21,7 @@
     x-on:binairo-game-loaded.window="loadGameData($event.detail)"
     x-on:binairo-hint-received.window="applyHint($event.detail)"
     x-on:keydown.window="handleKeydown($event)"
-    class="space-y-5"
+    class="gz-game space-y-5"
 >
     {{-- En-tête éditorial : sélection de taille & difficulté --}}
     @include('livewire.binairo.partials.header')

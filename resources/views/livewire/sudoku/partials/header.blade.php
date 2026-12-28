@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+<div class="gz-game-header flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
     <div>
         @if ($dailyMode)
             <p class="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-800">Défi du jour · {{ $dailyDate }} · même grille pour tous</p>
