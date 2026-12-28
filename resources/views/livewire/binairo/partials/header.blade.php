@@ -1,4 +1,4 @@
-<div class="gz-game-header flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:p-5">
+<div class="gz-extra gz-game-header flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:p-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
             @if ($dailyMode)

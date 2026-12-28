@@ -30,12 +30,44 @@
     main { padding: 0.75rem !important; }
     main > div { min-width: 0; }
     .gz-game-header { padding: 0.75rem !important; gap: 0.5rem !important; }
-    .gz-game-header p, .gz-hide-mobile { display: none; }
-    .gz-game { display: flex; flex-direction: column; gap: 0.75rem; }
-    .gz-game > * { margin: 0 !important; }
-    .gz-game > .grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
-    /* La grille d'abord : son numéro et le lien de partage passent en bas de page. */
-    .gz-number-bar { order: 10; }
+    .gz-game-header p, .gz-hide-mobile { display: none !important; }
+
+    /* Écrans de jeu : tout tient dans la hauteur visible, sans défilement. */
+    body:has(.gz-game) { height: 100dvh; min-height: 0; overflow: hidden; }
+    body:has(.gz-game) :is(footer, header a.group, .gz-dateline) { display: none; }
+    body:has(.gz-game) header { border: 0; }
+    body:has(.gz-game) .gz-masthead { padding: 0; }
+    body:has(.gz-game) main { display: flex; flex-direction: column; min-height: 0; padding: 0.5rem !important; }
+    .gz-game, .gz-game > .grid, .gz-board { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
+    .gz-game { flex: 1; }
+    .gz-game > *, .gz-board > *, .gz-controls > * { margin: 0 !important; }
+    .gz-game > .gz-mobile-bar { display: flex; align-items: center; justify-content: space-between; }
+    .gz-game > .grid, .gz-board { flex: 1; }
+    /* La grille prend le plus grand carré possible dans la place restante. */
+    .gz-board-box { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+    .gz-square { width: min(100cqw - 4px, 100cqh - 4px); flex: none; }
+    .gz-board > :first-child { padding: 0.25rem 0.5rem; }
+    .gz-controls { display: flex; flex-direction: column; gap: 0.5rem; }
+    .gz-tools button { min-height: 2.75rem; padding-block: 0.25rem; gap: 0; }
+    .gz-pad, .gz-hints { padding: 0 !important; border: 0; background: none; }
+    .gz-pad button { min-height: 2.75rem; padding-block: 0.25rem; }
+    .gz-hints > :first-child { gap: 0.5rem; }
+    .gz-hints > :first-child p { font-size: 0.8rem; }
+    .gz-hints > :first-child p span:last-child { display: none; }
+    .gz-hints > :first-child button { white-space: nowrap; }
+    .gz-hints > * + * { margin-top: 0.25rem !important; }
+    .gz-board > :first-child { gap: 0.5rem; flex-wrap: nowrap; }
+
+    /* La navigation libère sa place pendant la partie ; elle revient dans « Réglages ». */
+    body:has(.gz-game:not(.gz-menu-open)) { padding-bottom: env(safe-area-inset-bottom); }
+    body:has(.gz-game:not(.gz-menu-open)) .gz-nav { display: none; }
+
+    /* Vue « Réglages » : remplace la grille ; elle seule peut défiler. */
+    .gz-game:not(.gz-menu-open) .gz-extra { display: none !important; }
+    .gz-menu-open .gz-play { display: none !important; }
+    .gz-menu-open { overflow-y: auto; }
+    .gz-menu-open > *, .gz-menu-open > .grid { flex: none; }
+    .gz-menu-open .gz-pad > .gz-extra { border: 0; padding: 0; }
 }
 
 @media (hover: none) {

@@ -1,13 +1,15 @@
-<div class="space-y-4">
+<div class="gz-controls space-y-4">
     @if ($challenge)
+        <div class="gz-extra">
         <x-challenge-scoreboard :challenge="$challenge" game-label="Sudoku" />
+        </div>
     @endif
 
     {{-- Encart d'indice affiché --}}
     <div
         x-show="hint !== null"
         x-cloak
-        class="border-l-4 border-amber-700 bg-[#fcf9f2] p-4 shadow-sm ring-1 ring-stone-300"
+        class="gz-play border-l-4 border-amber-700 bg-[#fcf9f2] p-4 shadow-sm ring-1 ring-stone-300"
     >
         <div class="flex items-start justify-between gap-2">
             <div>
@@ -25,7 +27,7 @@
     </div>
 
     {{-- Outils d'écriture --}}
-    <div class="grid grid-cols-4 gap-2">
+    <div class="gz-play gz-tools grid grid-cols-4 gap-2">
         <button
             type="button"
             @click="undo()"
@@ -70,13 +72,13 @@
     </div>
 
     {{-- Pavé numérique --}}
-    <div class="border border-stone-400 bg-[#fcf9f2] p-4 space-y-3">
-        <div class="flex items-center justify-between text-xs text-stone-600">
+    <div class="gz-pad border border-stone-400 bg-[#fcf9f2] p-4 space-y-3">
+        <div class="gz-hide-mobile flex items-center justify-between text-xs text-stone-600">
             <span x-text="noteMode ? 'Mode Crayon : annoter la case sélectionnée' : 'Encre bleue : cliquez un chiffre (clic droit pour verrouiller)'"></span>
             <span x-show="lockedDigit !== null" class="font-bold text-blue-800" x-text="'Verrouillé : ' + lockedDigit"></span>
         </div>
 
-        <div class="grid grid-cols-9 gap-1.5 sm:grid-cols-3 sm:gap-2">
+        <div class="gz-play grid grid-cols-9 gap-1.5 sm:grid-cols-3 sm:gap-2">
             <template x-for="digit in 9" :key="digit">
                 <button
                     type="button"
@@ -100,7 +102,7 @@
             </template>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 pt-3">
+        <div class="gz-extra flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 pt-3">
             <div class="flex flex-wrap items-center gap-2">
                 <button
                     type="button"
@@ -122,10 +124,10 @@
     </div>
 
     {{-- Système d'indices à quota & recharge progressive --}}
-    <div class="border border-stone-400 bg-[#fcf9f2] p-4 space-y-3">
+    <div class="gz-play gz-hints border border-stone-400 bg-[#fcf9f2] p-4 space-y-3">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Coup de pouce</p>
+                <p class="gz-hide-mobile text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Coup de pouce</p>
                 <p class="font-serif text-base font-bold text-stone-950">
                     Indices disponibles :
                     <span x-text="hintsAvailable()"></span>
@@ -167,9 +169,9 @@
         </template>
     </div>
 
-    <x-sudoku.options />
+    <div class="gz-extra"><x-sudoku.options /></div>
 
-    <section x-show="!daily && !versus && !completed" x-cloak aria-label="Gestion de la grille" class="border border-stone-400 bg-[#fcf9f2] p-4">
+    <section x-show="!daily && !versus && !completed" x-cloak aria-label="Gestion de la grille" class="gz-extra border border-stone-400 bg-[#fcf9f2] p-4">
         <p class="font-serif text-base font-bold text-stone-950">Gérer cette grille</p>
         <p class="mt-1 text-xs leading-5 text-stone-600">Votre progression est sauvegardée automatiquement sur cet appareil.</p>
         <div class="mt-3 grid gap-2 sm:grid-cols-2">
