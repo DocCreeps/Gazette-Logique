@@ -1,4 +1,4 @@
-<div class="space-y-3">
+<div class="gz-play gz-board space-y-3">
     {{-- Barre d'état façon fiche de journal --}}
     <div class="flex items-center justify-between border border-stone-400 bg-[#fcf9f2] px-4 py-2.5 text-sm">
         <div class="flex items-center gap-5">
@@ -33,7 +33,8 @@
     </div>
 
     {{-- Plateau 9x9 imprimé --}}
-    <div class="relative aspect-square w-full border-2 border-stone-950 bg-[#fcf9f2] shadow-[4px_4px_0px_0px_rgba(28,25,23,0.12)]">
+    <div class="gz-board-box">
+    <div class="gz-square relative aspect-square w-full border-2 border-stone-950 bg-[#fcf9f2] shadow-[4px_4px_0px_0px_rgba(28,25,23,0.12)]">
         <x-sudoku.grid />
 
         {{-- Écran de pause façon feuille posée --}}
@@ -90,5 +91,6 @@
                 </button>
             @endif
         </div>
+    </div>
     </div>
 </div>

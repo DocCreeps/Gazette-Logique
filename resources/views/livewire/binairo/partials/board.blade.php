@@ -1,4 +1,4 @@
-<div class="space-y-3">
+<div class="gz-play gz-board space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2 border border-stone-400 bg-[#fcf9f2] px-4 py-2.5 text-sm">
         <div class="flex items-center gap-4">
             <div class="flex items-baseline gap-1.5">
@@ -34,7 +34,8 @@
     </div>
 
     {{-- Plateau N×N imprimé --}}
-    <div class="relative aspect-square w-full border-2 border-stone-950 bg-[#fcf9f2] shadow-[4px_4px_0px_0px_rgba(28,25,23,0.12)]">
+    <div class="gz-board-box">
+    <div class="gz-square relative aspect-square w-full border-2 border-stone-950 bg-[#fcf9f2] shadow-[4px_4px_0px_0px_rgba(28,25,23,0.12)]">
         <x-binairo.grid />
 
         {{-- Pause --}}
@@ -91,5 +92,6 @@
                 </button>
             @endif
         </div>
+    </div>
     </div>
 </div>

@@ -51,7 +51,8 @@
             </div>
         </section>
 
-        <section x-data="gameSessions()" x-show="sessions.length > 0" x-cloak aria-labelledby="saved-games-heading" class="border border-amber-800/50 bg-[#fffaf0] p-5 sm:p-6">
+        <div x-data="gameSessions()">
+        <section x-show="sessions.length > 0" x-cloak aria-labelledby="saved-games-heading" class="border border-amber-800/50 bg-[#fffaf0] p-5 sm:p-6">
             <div class="flex flex-col gap-2 border-b border-amber-900/20 pb-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-900">Sauvegardées sur cet appareil</p>
@@ -86,7 +87,7 @@
                             <span class="text-[10px] text-stone-500" x-text="'Sauvegardée le ' + updated(session)"></span>
                             <div class="flex shrink-0 gap-2">
                                 <a :href="session.route" @click="resume(session)" class="border border-stone-900 bg-stone-900 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-stone-800">Reprendre</a>
-                                <button type="button" @click="remove(session)" :aria-label="'Supprimer la grille ' + (session.mode === 'sudoku' ? 'Sudoku' : 'Binairo')" class="border border-stone-300 px-2.5 py-1.5 text-xs text-stone-600 transition hover:border-red-800 hover:text-red-800">✕</button>
+                                <button type="button" @click="askRemove(session, $event.currentTarget)" :aria-label="'Supprimer la grille ' + (session.mode === 'sudoku' ? 'Sudoku' : 'Binairo')" class="min-h-10 min-w-10 border border-stone-300 px-2.5 py-1.5 text-xs text-stone-600 transition hover:border-red-800 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">✕</button>
                             </div>
                         </div>
                     </li>
@@ -94,6 +95,24 @@
             </ul>
             <p class="mt-3 text-[11px] leading-5 text-stone-500">Les parties actives reprennent automatiquement après actualisation. Les grilles mises de côté ou abandonnées se reprennent ici.</p>
         </section>
+
+        <div x-show="confirmingId !== null" x-cloak x-transition.opacity @keydown.escape.window="cancelRemove()" @click.self="cancelRemove()" class="fixed inset-0 z-[90] flex items-end justify-center bg-stone-950/60 p-0 sm:items-center sm:p-4">
+            <section role="alertdialog" aria-modal="true" aria-labelledby="delete-grid-title" aria-describedby="delete-grid-description" @keydown.tab="trapDeleteFocus($event)" class="max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto border border-stone-300 bg-[#fffaf0] px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-sm sm:px-7 sm:py-6">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-red-800" x-text="pendingModeLabel()"></p>
+                <h2 id="delete-grid-title" class="mt-2 font-serif text-2xl font-bold text-stone-950">Supprimer cette grille ?</h2>
+                <p id="delete-grid-description" class="mt-3 text-sm leading-6 text-stone-700">Cette partie sera supprimée de cet appareil, ajoutée au compteur des grilles abandonnées et ne pourra plus être reprise.</p>
+                <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <button id="delete-grid-cancel" type="button" @click="cancelRemove()" class="min-h-12 w-full border border-stone-400 bg-white px-5 text-xs font-bold uppercase tracking-wider text-stone-800 transition hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 sm:w-auto">Annuler</button>
+                    <button type="button" @click="removePending()" class="min-h-12 w-full border border-red-900 bg-red-800 px-5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900 sm:w-auto">Supprimer la grille</button>
+                </div>
+            </section>
+        </div>
+
+        <div x-show="notice" x-cloak x-transition.opacity x-bind:role="noticeType === 'error' ? 'alert' : 'status'" aria-live="polite" class="fixed left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-[100] mx-auto flex max-w-lg items-start justify-between gap-3 border px-4 py-3 shadow-lg sm:left-auto sm:right-6 sm:mx-0" :class="noticeType === 'error' ? 'border-red-800 bg-red-50 text-red-950' : 'border-emerald-800 bg-emerald-50 text-emerald-950'">
+            <p class="text-sm font-semibold leading-5" x-text="notice"></p>
+            <button type="button" @click="dismissNotice()" aria-label="Fermer la notification" class="min-h-8 min-w-8 shrink-0 text-lg leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">×</button>
+        </div>
+        </div>
 
         <section id="jeux" class="scroll-mt-6 space-y-3">
             <div class="flex flex-wrap items-end justify-between gap-2 border-b border-stone-400 pb-2">

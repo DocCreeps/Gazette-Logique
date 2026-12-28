@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:p-5">
+<div class="gz-extra gz-game-header flex flex-col gap-4 border-b-2 border-stone-900 bg-[#fcf9f2] p-4 sm:p-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
             @if ($dailyMode)
@@ -40,7 +40,7 @@
 
     {{-- Niveaux de difficulté --}}
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-300 pt-3">
-            <span class="text-xs text-stone-600">
+            <span class="gz-hide-mobile text-xs text-stone-600">
                 @if ($dailyMode)
                     Même défi pour tous · renouvellement chaque jour à minuit.
                 @else

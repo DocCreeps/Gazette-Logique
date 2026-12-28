@@ -3,6 +3,7 @@ const RESUME_KEY = 'gazette:game-sessions:resume';
 const MODES = new Set(['sudoku', 'binairo']);
 const STATUSES = new Set(['active', 'parked', 'abandoned']);
 const MAX_SESSIONS = 100;
+const DISCARDED_KEY = 'gazette:game-sessions:discarded';
 
 function safeStorage() {
     try {
@@ -85,6 +86,45 @@ export function removeGameSession(id) {
     }
 }
 
+function readDiscardedCount() {
+    const storage = safeStorage();
+    if (!storage) return null;
+
+    try {
+        return Math.max(0, Math.floor(Number(storage.getItem(DISCARDED_KEY)) || 0));
+    } catch {
+        return null;
+    }
+}
+
+export function getDiscardedCount() {
+    return readDiscardedCount() ?? 0;
+}
+
+// Supprime une grille à la demande du joueur et la compte parmi les abandonnées.
+export function discardGameSession(id) {
+    const storage = safeStorage();
+    const previousCount = readDiscardedCount();
+    if (!storage || previousCount === null || !getGameSessions().some((session) => session.id === id)) return false;
+
+    try {
+        storage.setItem(DISCARDED_KEY, String(previousCount + 1));
+    } catch {
+        return false;
+    }
+
+    if (removeGameSession(id)) return true;
+
+    try {
+        if (previousCount === 0) storage.removeItem(DISCARDED_KEY);
+        else storage.setItem(DISCARDED_KEY, String(previousCount));
+    } catch {
+        // Keep the original deletion failure as the result; storage may be unavailable.
+    }
+
+    return false;
+}
+
 export function findGameSessionToResume(mode, route) {
     if (!MODES.has(mode) || typeof route !== 'string') return null;
     return getGameSessions(mode).find((session) => session.status === 'active' && session.route === route) ?? null;
@@ -119,6 +159,12 @@ export function takeGameSessionResumeRequest() {
 export function gameSessions() {
     return {
         sessions: [],
+        discarded: 0,
+        confirmingId: null,
+        deleteTrigger: null,
+        notice: '',
+        noticeType: 'success',
+        noticeTimer: null,
 
         init() {
             this.refresh();
@@ -126,19 +172,87 @@ export function gameSessions() {
 
         refresh() {
             this.sessions = getGameSessions();
+            this.discarded = getDiscardedCount();
         },
 
         statusCount(status) {
-            return this.sessions.filter((session) => session.status === status).length;
+            const count = this.sessions.filter((session) => session.status === status).length;
+            return status === 'abandoned' ? count + this.discarded : count;
         },
 
         resume(session) {
             requestGameSessionResume(session.id);
         },
 
+        askRemove(session, trigger) {
+            this.confirmingId = session.id;
+            this.deleteTrigger = trigger;
+            globalThis.setTimeout(() => {
+                if (this.confirmingId === session.id) globalThis.document?.getElementById('delete-grid-cancel')?.focus();
+            }, 0);
+        },
+
+        cancelRemove() {
+            this.confirmingId = null;
+            const trigger = this.deleteTrigger;
+            this.deleteTrigger = null;
+            globalThis.setTimeout(() => {
+                if (trigger?.isConnected) trigger.focus();
+            }, 0);
+        },
+
+        pendingModeLabel() {
+            const session = this.sessions.find(({ id }) => id === this.confirmingId);
+            return session?.mode === 'sudoku' ? 'Sudoku' : 'Binairo';
+        },
+
+        trapDeleteFocus(event) {
+            const focusable = [...event.currentTarget.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')];
+            if (!focusable.length) return;
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        },
+
         remove(session) {
-            removeGameSession(session.id);
+            const removed = discardGameSession(session.id);
+            this.confirmingId = null;
             this.refresh();
+            this.showNotice(
+                removed
+                    ? 'Grille supprimée et ajoutée aux grilles abandonnées.'
+                    : 'La grille n’a pas pu être supprimée. Réessayez.',
+                removed ? 'success' : 'error',
+            );
+            this.deleteTrigger = null;
+        },
+
+        removePending() {
+            const session = this.sessions.find(({ id }) => id === this.confirmingId);
+            if (session) this.remove(session);
+        },
+
+        showNotice(message, type = 'success') {
+            if (this.noticeTimer !== null) globalThis.clearTimeout(this.noticeTimer);
+            this.notice = message;
+            this.noticeType = type;
+            this.noticeTimer = globalThis.setTimeout(() => {
+                this.notice = '';
+                this.noticeTimer = null;
+            }, 5000);
+        },
+
+        dismissNotice() {
+            if (this.noticeTimer !== null) globalThis.clearTimeout(this.noticeTimer);
+            this.noticeTimer = null;
+            this.notice = '';
         },
 
         statusLabel(status) {

@@ -49,6 +49,7 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
         rechargePlacements: initialConfig.rechargePlacements ?? 6,
         hint: null,
         showHelpersDrawer: false,
+        mobileMenu: false,
         helpers: { ...defaultHelpers },
         ...gameHints({ showFirstHintCountdown: isBinairo }),
         ...historyMethods,
@@ -131,6 +132,7 @@ export function createGame(initialConfig, gameLabel, grid, defaultHelpers) {
             this.lockedDigit = null;
             this.paused = false;
             this.completed = false;
+            this.mobileMenu = false;
             this.mistakes = 0;
             this.elapsedSeconds = 0;
             this.hint = null;

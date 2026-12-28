@@ -21,8 +21,13 @@
     x-on:binairo-game-loaded.window="loadGameData($event.detail)"
     x-on:binairo-hint-received.window="applyHint($event.detail)"
     x-on:keydown.window="handleKeydown($event)"
-    class="space-y-5"
+    :class="{ 'gz-menu-open': mobileMenu }"
+    class="gz-game space-y-5"
 >
+    <div class="gz-mobile-bar hidden">
+        <p class="font-serif text-lg font-bold">Binairo <span class="font-sans text-xs font-semibold text-stone-600" x-text="sizeLabel + ' · ' + difficultyLabel"></span></p>
+        <button type="button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" class="min-h-10 border border-stone-900 bg-white px-3 text-xs font-semibold" x-text="mobileMenu ? 'Retour à la grille' : 'Réglages'">Réglages</button>
+    </div>
     {{-- En-tête éditorial : sélection de taille & difficulté --}}
     @include('livewire.binairo.partials.header')
 

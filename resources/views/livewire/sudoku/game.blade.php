@@ -19,8 +19,13 @@
     x-on:sudoku-game-loaded.window="loadGameData($event.detail)"
     x-on:sudoku-hint-received.window="applyHint($event.detail)"
     x-on:keydown.window="handleKeydown($event)"
-    class="space-y-5"
+    :class="{ 'gz-menu-open': mobileMenu }"
+    class="gz-game space-y-5"
 >
+    <div class="gz-mobile-bar hidden">
+        <p class="font-serif text-lg font-bold">Sudoku <span class="font-sans text-xs font-semibold text-stone-600" x-text="difficultyLabel"></span></p>
+        <button type="button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" class="min-h-10 border border-stone-900 bg-white px-3 text-xs font-semibold" x-text="mobileMenu ? 'Retour à la grille' : 'Réglages'">Réglages</button>
+    </div>
     {{-- En-tête éditorial & choix de difficulté --}}
     @include('livewire.sudoku.partials.header')
 
